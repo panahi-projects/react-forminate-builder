@@ -2,6 +2,11 @@
   "name": "react-forminate-builder",
   "version": "0.1.0",
   "description": "A visual React Forminate schema editor and responsive form renderer for React and Next.js",
+  "author":{
+    "name": "Saeed Panahi",
+    "email": "panahi.projects@gmail.com",
+    "url": "https://panahi-projects.ir/"
+  },
   "type": "module",
   "files": [
     "dist",
