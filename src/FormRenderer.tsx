@@ -1,0 +1,43 @@
+"use client"
+
+import { Component, useMemo, type CSSProperties, type ReactNode } from 'react'
+import { DynamicForm, type DynamicFormType } from 'react-forminate'
+import type { Schema } from './schema.js'
+
+export interface FormRendererProps extends DynamicFormType {
+  headerArt?: ReactNode
+  configure?: (schema: Schema) => Schema
+  className?: string
+}
+
+export function Heading({ schema, art }: { schema: Schema; art?: ReactNode }) {
+  if (!schema.title && !schema.description && !art) return null
+  return <div className="fb-heading">
+    <div>{schema.title && <h2>{schema.title}</h2>}{schema.description && <p>{schema.description}</p>}</div>
+    {art && <div aria-hidden="true" className="fb-art">{art}</div>}
+  </div>
+}
+
+class Boundary extends Component<{ children: ReactNode; schema: Schema }, { error: boolean }> {
+  state = { error: false }
+  static getDerivedStateFromError() { return { error: true } }
+  componentDidUpdate(prev: { schema: Schema }) {
+    if (this.state.error && prev.schema !== this.props.schema) this.setState({ error: false })
+  }
+  render() {
+    return this.state.error ? <p role="alert">This form could not render. Check the field settings and schema.</p> : this.props.children
+  }
+}
+
+export function FormRenderer({ headerArt, className = '', configure, formData, allowedOrigins = [], ...props }: FormRendererProps) {
+  const schema = useMemo(() => configure ? configure(formData) : formData, [configure, formData])
+  const layout = schema.options?.layout
+  const rowGap = layout?.layoutType === 'grid' ? layout.layoutConfig?.rowGap : undefined
+  const style = { '--fb-validation-gap': rowGap || '0px' } as CSSProperties
+  return <div className={'fb-renderer ' + className} style={style}>
+    <Heading schema={schema} art={headerArt} />
+    <Boundary schema={schema}>
+      <DynamicForm {...props} allowedOrigins={allowedOrigins} formData={schema} />
+    </Boundary>
+  </div>
+}
