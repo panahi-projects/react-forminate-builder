@@ -1,0 +1,100 @@
+import assert from 'node:assert/strict'
+import { readFile } from 'node:fs/promises'
+import { chromium } from 'playwright-core'
+import { createServer } from 'vite'
+
+const server = await createServer({ server: { host: '127.0.0.1', port: 0 }, logLevel: 'error' })
+let browser
+try {
+  await server.listen()
+  const executablePath = process.env.CHROME_PATH
+  browser = await chromium.launch({ ...(executablePath ? { executablePath } : { channel: 'chrome' }), chromiumSandbox: true })
+  const page = await browser.newPage({ viewport: { width: 1366, height: 768 } })
+  const errors = []
+  page.on('pageerror', e => errors.push(e.message))
+  page.on('console', m => { if (m.type() === 'error') errors.push(m.text()) })
+  page.setDefaultTimeout(5000)
+  await page.goto(server.resolvedUrls.local[0], { waitUntil: 'networkidle' })
+  const button = name => page.getByRole('button', { name, exact: true })
+  const click = name => button(name).click()
+  const schema = () => page.evaluate(() => JSON.parse(localStorage.getItem('forminate-demo-v1')))
+
+  await click('Preview')
+  await click('Send message')
+  await page.locator('[aria-invalid=true]').first().waitFor()
+  for (const [id, value] of Object.entries({ firstName: 'Pat', lastName: 'Jones', email: 'pat@example.com', message: 'Test' })) {
+    await page.locator('#' + id).fill(value)
+  }
+  await click('Send message')
+  await page.getByText('Form validated. No data was sent.').waitFor()
+  await page.getByText('Submitted values').click()
+  assert.equal(JSON.parse(await page.locator('.fb-result pre').textContent()).email, 'pat@example.com')
+  await click('Build')
+  await page.getByLabel('Label', { exact: true }).fill('Work email')
+  await click('Duplicate field')
+  assert.equal((await schema()).fields.length, 6)
+  await click('Undo')
+  assert.equal((await schema()).fields.length, 5)
+  await click('Redo')
+  await click('Delete field')
+  await click('Edit Work email')
+  const box = await button('Resize from end').boundingBox()
+  await page.mouse.move(box.x + 12, box.y + 16)
+  await page.mouse.down()
+  await page.mouse.move(box.x - 145, box.y + 16, { steps: 10 })
+  await page.mouse.up()
+  assert.ok((await schema()).fields[2].gridColumn < 12)
+  await click('Span 12 columns')
+  await button('Short text').dragTo(button('Edit First name'), { targetPosition: { x: 12, y: 3 } })
+  assert.equal((await schema()).fields[0].fieldId, 'text')
+  await button('Edit Short text').dragTo(button('Edit Subject'), { targetPosition: { x: 40, y: 65 } })
+  assert.equal((await schema()).fields[4].fieldId, 'text')
+
+  await click('Add row')
+  await page.getByRole('menuitem', { name: '2 columns' }).click()
+  await click('Email')
+  await click('Number')
+  const saved = await schema()
+  assert.deepEqual(saved.fields.at(-1).fields.map(f => f.type), ['email', 'number'])
+  await click('Export')
+  const download = page.waitForEvent('download')
+  await page.getByRole('menuitem', { name: 'Download JSON' }).click()
+  assert.deepEqual(JSON.parse(await readFile(await (await download).path())), saved)
+
+  await click('Code')
+  const editor = page.getByLabel('Form JSON', { exact: true })
+  await editor.fill('{}')
+  await click('Apply JSON')
+  await page.getByRole('alert').waitFor()
+  assert.deepEqual(await schema(), saved)
+  await editor.fill(JSON.stringify({ ...saved, title: 'Revised' }))
+  await click('Apply JSON')
+  await page.reload({ waitUntil: 'networkidle' })
+  assert.equal((await schema()).title, 'Revised')
+
+  await click('Export')
+  await page.getByRole('menuitem', { name: 'New form' }).click()
+  await click('New form')
+  for (const name of await page.locator('.fb-tool').allTextContents()) {
+    await click('Form')
+    await click(name)
+  }
+  assert.equal((await schema()).fields.length, 20)
+  await click('Preview')
+  await page.locator('form textarea').waitFor()
+  assert.equal(await page.locator('[role="alert"],.fb-warning').count(), 0)
+  await page.setViewportSize({ width: 390, height: 844 })
+  await click('Build')
+  await click('Show toolbox')
+  await click('Website')
+  await click('Show properties')
+  await page.getByLabel('Label', { exact: true }).fill('Portfolio')
+  await click('Hide properties')
+  await button('Edit Portfolio').waitFor()
+  assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), 390)
+  assert.deepEqual(errors, [])
+  console.log('Browser checks passed')
+} finally {
+  await browser?.close()
+  await server.close()
+}
