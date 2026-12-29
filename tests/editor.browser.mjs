@@ -1,4 +1,5 @@
 import { testCanvas } from './canvas.browser.mjs'
+import { testCompact } from './compact.browser.mjs'
 import assert from 'node:assert/strict'
 import { readFile } from 'node:fs/promises'
 import { chromium } from 'playwright-core'
@@ -157,6 +158,7 @@ try {
   await page.locator('#topics .multiselect-input-container').click()
   await page.getByRole('option', { name: 'One' }).click()
   await page.locator('#topics .multiselect-selected-tag').waitFor()
+  await testCompact(page)
   assert.deepEqual(errors, [])
   console.log('Browser checks passed')
 } finally {

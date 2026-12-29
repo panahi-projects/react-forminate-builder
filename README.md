@@ -13,6 +13,8 @@ npm ci
 npm run dev
 ```
 
+Open the [full editor](http://127.0.0.1:5173/) or the [compact demo](http://127.0.0.1:5173/compact.html) on the local dev server. The compact demo lets you change the host width and inspect the JSON returned by **Save**. It uses separate local storage.
+
 The demo keeps drafts and saved versions in local storage. Open the gallery beside Undo to switch documents or try the API-loaded feedback example with a custom rating field. The فارسی switch enables the Persian editor. The library leaves storage to the host app. The paper plane is an example of a host-provided header illustration. It stays outside the JSON.
 
 - Click or drag a toolbox item to add it. Select a field to edit it. Drag the field or the grip to move it. Drop near a side to share a row. The ghost shows the new width, using the remaining columns or splitting a full field. Drop near the top or bottom to reorder vertically. Use the side handles to resize. A branch icon marks conditional fields.
@@ -47,6 +49,38 @@ export default function FormBuilderPage() {
   return <FormBuilder />
 }
 ```
+
+## Embed a compact editor
+
+Pass `compact` to fit a panel or dialog with a defined height. The host controls opening, closing and persistence. The toolbox and properties share a sidebar and open as drawers at widths of 680px and below. Preview includes device and zoom controls. Omit `compact` to keep the full editor.
+
+```tsx
+"use client"
+
+import { FormBuilder, type Schema } from "react-forminate-builder"
+import "react-forminate-builder/styles.css"
+
+type Props = {
+  nodeId: string
+  initialForm?: Schema
+  saveForm: (nodeId: string, schema: Schema) => Promise<void>
+}
+
+export function NodeFormEditor({ nodeId, initialForm, saveForm }: Props) {
+  return (
+    <div style={{ height: "min(70dvh, 640px)" }}>
+      <FormBuilder
+        compact
+        key={nodeId}
+        defaultValue={initialForm}
+        onSave={schema => saveForm(nodeId, schema)}
+      />
+    </div>
+  )
+}
+```
+
+Use `value` and `onChange` instead of `defaultValue` to keep a live draft in the host. A distinct `key` per node isolates undo history. Mount the editor outside any enclosing HTML form because Preview renders its own form.
 
 ## Load and save a form definition
 

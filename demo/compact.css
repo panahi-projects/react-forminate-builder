@@ -1,0 +1,31 @@
+.compact-demo {
+  box-sizing: border-box;
+  min-height: 100dvh;
+  padding: clamp(12px, 3vw, 36px);
+  background: #f4f5f8;
+  color: #1c2030;
+  font: 500 14px/1.45 "Inter Variable", Tahoma, sans-serif;
+}
+.compact-demo > header,.demo-sizes,.demo-output { max-width: 1024px; margin-inline: auto }
+.compact-demo > header,.compact-demo h1,.compact-demo > header a,.demo-sizes,.demo-sizes button,.demo-output summary {
+  display: flex; align-items: center; gap: 8px;
+}
+.compact-demo > header { justify-content: space-between; flex-wrap: wrap }
+.compact-demo h1 { margin: 0; font-size: clamp(16px, 3vw, 20px); font-weight: 650 }
+.compact-demo h1 svg { width: 26px; color: #7047eb }
+.compact-demo > header a { color: #5c36ce; font-size: 13px; text-decoration: none; gap: 4px }
+.compact-demo > header a:hover { text-decoration: underline }
+.demo-sizes { justify-content: center; margin-block: 20px 14px; gap: 4px }
+.demo-sizes button {
+  cursor: pointer; color: #697083; background: transparent; padding: 8px clamp(6px, 1vw, 12px);
+  border: 0; border-radius: 8px; font: inherit; font-size: 12px;
+}
+.demo-sizes button[aria-pressed=true] { color: #5c36ce; background: #fff; box-shadow: 0 1px 5px #17204418 }
+.demo-host {
+  height: clamp(410px, 73dvh, 680px); margin-inline: auto; overflow: hidden;
+  border: 1px solid #e4e6ed; border-radius: 14px; box-shadow: 0 8px 32px #1720440a;
+}
+.demo-output { margin-block-start: 14px; font-size: 13px }
+.demo-output summary { cursor: pointer; color: #35394a }
+.demo-output summary span { margin-inline-start: auto; color: #697083; font-size: 12px }
+.demo-output pre { padding: 16px; max-height: 300px; background: #fff; overflow: auto; border-radius: 8px }
