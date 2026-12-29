@@ -178,3 +178,7 @@ Use the editor with trusted form designers. Schema checks catch mistakes and do 
 - `npm run test:browser` runs the editor against a temporary local server in Chrome. Set `CHROME_PATH` to override the Chrome executable.
 - `npm run build:demo` generates the standalone demo in `demo-dist/`.
 - `npm pack` generates an installable ESM archive with types, CSS, documentation, and third-party notices.
+
+## License
+
+[MIT](LICENSE) © 2026 Saeed Panahi. See [third-party notices](THIRD-PARTY-NOTICES.md) for bundled dependencies.

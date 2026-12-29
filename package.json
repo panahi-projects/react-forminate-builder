@@ -1,6 +1,7 @@
 {
   "name": "react-forminate-builder",
   "version": "0.1.0",
+  "license": "MIT",
   "description": "A visual React Forminate schema editor and responsive form renderer for React and Next.js",
   "author": {
     "name": "Saeed Panahi",
