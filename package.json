@@ -32,7 +32,7 @@
     "build:demo": "vite build --outDir demo-dist",
     "test": "npm run build && node --test tests/*.test.mjs",
     "prepack": "npm run build",
-    "test:browser": "node tests/editor.browser.mjs"
+    "test:browser": "node tests/editor.browser.mjs && node tests/history.browser.mjs"
   },
   "peerDependencies": {
     "react": ">=18",

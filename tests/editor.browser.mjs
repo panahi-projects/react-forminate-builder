@@ -1,3 +1,4 @@
+import { testCanvas } from './canvas.browser.mjs'
 import assert from 'node:assert/strict'
 import { readFile } from 'node:fs/promises'
 import { chromium } from 'playwright-core'
@@ -72,6 +73,25 @@ try {
   await page.reload({ waitUntil: 'networkidle' })
   assert.equal((await schema()).title, 'Revised')
 
+  await click('Save')
+  await page.getByText('Form saved', { exact: true }).waitFor()
+  await click('Form gallery')
+  await page.getByRole('button', { name: /Product feedback/ }).click()
+  await button('Edit How was your experience?').waitFor()
+  assert.equal(await button('Undo').isDisabled(), true)
+  await click('Preview')
+  await click('5')
+  await click('Send feedback')
+  await page.getByText('Submitted values').click()
+  assert.equal(JSON.parse(await page.locator('.fb-result pre').textContent()).score, 5)
+  await click('Build')
+  await click('Form gallery')
+  await page.getByRole('button', { name: /Revised.*Saved/ }).click()
+  assert.equal((await schema()).title, 'Revised')
+  await click('فارسی')
+  assert.equal(await page.locator('.fb-root').getAttribute('dir'), 'rtl')
+  await page.getByRole('heading', { name: 'جعبه ابزار' }).waitFor()
+  await click('English')
   await click('Export')
   await page.getByRole('menuitem', { name: 'New form' }).click()
   await click('New form')
@@ -79,7 +99,7 @@ try {
     await click('Form')
     await click(name)
   }
-  assert.equal((await schema()).fields.length, 20)
+  assert.equal((await schema()).fields.length, 21)
   await click('Preview')
   await page.locator('form textarea').waitFor()
   assert.equal(await page.locator('[role="alert"],.fb-warning').count(), 0)
@@ -92,6 +112,7 @@ try {
   await click('Hide properties')
   await button('Edit Portfolio').waitFor()
   assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), 390)
+  await testCanvas(page)
   assert.deepEqual(errors, [])
   console.log('Browser checks passed')
 } finally {
