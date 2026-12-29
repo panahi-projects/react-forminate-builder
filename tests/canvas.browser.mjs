@@ -59,4 +59,41 @@ export async function testCanvas(page) {
   assert.deepEqual(rtlFields.slice(0, 3).map(f => f.fieldId), ['tel', 'url', 'name'])
   assert.deepEqual(rtlFields.slice(0, 3).map(f => f.gridColumn), [4, 4, 4])
   await button('English').click()
+
+  await button('Code').click()
+  schema.fields = ['group', 'container'].map(type => ({
+    type, fieldId: type, label: type, gridColumn: 12,
+    ...(type === 'container' ? { as: 'div', columns: 2 } : { as: 'fieldset' }),
+    fields: ['A', 'B'].map(key => ({ type: 'text', label: type + key, fieldId: type + key, gridColumn: 1 })),
+  }))
+  await editor.fill(JSON.stringify(schema))
+  await button('Apply JSON').click()
+  await button('Edit groupA').click()
+  const handle = button('Resize from end')
+  const grip = await handle.boundingBox()
+  const full = await button('Edit groupA').boundingBox()
+  await page.mouse.move(grip.x + grip.width / 2, grip.y + grip.height / 2)
+  await page.mouse.down()
+  await page.mouse.move(grip.x + grip.width / 2 - (full.width + 16) * 7 / 12, grip.y + grip.height / 2, { steps: 8 })
+  await page.mouse.up()
+  assert.deepEqual((await fields())[0].fields.map(f => f.gridColumn), [5, 12])
+  await button('Undo').click()
+  assert.deepEqual((await fields())[0], schema.fields[0])
+  await button('Redo').click()
+  await button('Edit groupB').click()
+  await button('Span 7 columns').click()
+  await button('Edit containerA').click()
+  assert.equal(await button('Span 6 columns').getAttribute('aria-pressed'), 'true')
+  await handle.press('ArrowLeft')
+  assert.deepEqual((await fields())[1].fields.map(f => f.gridColumn), [5, 6])
+  await button('Edit containerB').click()
+  await button('Span 7 columns').click()
+  await page.reload({ waitUntil: 'networkidle' })
+  await button('Preview').click()
+  for (const type of ['group', 'container']) {
+    const a = await page.locator('#' + type + 'A').boundingBox()
+    const b = await page.locator('#' + type + 'B').boundingBox()
+    assert.ok(Math.abs(a.y - b.y) < 1)
+    assert.ok(Math.abs((a.width + 16) / (b.width + 16) - 5 / 7) < 0.01)
+  }
 }

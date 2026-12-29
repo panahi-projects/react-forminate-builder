@@ -5,7 +5,7 @@ import { renderToString } from 'react-dom/server'
 import { validateSchema } from 'react-forminate'
 import { FormBuilder, FormRenderer, createForm, readSchema } from '../dist/index.js'
 import { groups, makeField } from '../dist/catalog.js'
-import { changeColumns, columnsOf, duplicate, insert, offlineSchema, placements, remove, renameField, resize } from '../dist/schema.js'
+import { changeColumns, columnsOf, duplicate, insert, offlineSchema, placements, remove, renameField, resize, resizeGrid, resizeWidth } from '../dist/schema.js'
 
 const text = id => ({ type: 'text', fieldId: id, gridColumn: 6 })
 const place = (schema, id) => placements(schema).find(p => p.field.fieldId === id)
@@ -56,6 +56,59 @@ test('grid changes scale top-level widths and honor container column limits', ()
   const single = changeColumns(resized, 1, 'row')
   assert.equal(single.fields[2].itemsParentAttributes.city.colSpan, 1)
   assert.equal(place(single, 'zip').field.gridColumn, 1)
+})
+
+test('resizing inside a nested group uses the form grid and keeps the outer container intact', () => {
+  const schema = changeColumns(sample(), 8)
+  const row = schema.fields[2]
+  row.fields[0] = { type: 'group', fieldId: 'contact', label: 'Contact', gridColumn: 1,
+    styles: { gap: 8, color: 'blue' }, fields: [{ type: 'text', fieldId: 'phone', gridRow: 2 }] }
+  const phone = place(schema, 'phone')
+  assert.deepEqual(resizeGrid(schema, phone), { width: 8, columns: 8 })
+  assert.equal(resizeWidth(schema, phone, 8), schema)
+  const resized = resizeWidth(schema, phone, 3)
+  const group = place(resized, 'contact').field
+  assert.equal(resized.fields[2].columns, 2)
+  assert.equal(group.gridColumn, 1)
+  assert.equal(group.styles.display, 'grid')
+  assert.equal(group.styles.color, 'blue')
+  assert.equal(group.styles.gap, 8)
+  assert.equal(place(resized, 'phone').field.gridRow, 2)
+  const added = insert(resized, text('email'), { parent: 'contact', index: 1 })
+  const loaded = readSchema(JSON.stringify(added))
+  assert.deepEqual(resizeGrid(loaded, place(loaded, 'phone')), { width: 3, columns: 8 })
+  assert.equal(place(loaded, 'email').field.gridColumn, 5)
+  assert.equal(row.fields[0].styles.display, undefined)
+})
+
+test('container resizing scales existing spans and preserves native wrapper attributes', () => {
+  const schema = sample()
+  const row = schema.fields[2]
+  row.columns = 4
+  row.itemsParentAttributes = { zip: { colSpan: 3, className: 'postal', style: { color: 'green' } } }
+  assert.deepEqual(resizeGrid(schema, place(schema, 'zip')), { width: 9, columns: 12 })
+  const resized = resizeWidth(schema, place(schema, 'city'), 2)
+  const container = resized.fields[2]
+  assert.equal(container.columns, 12)
+  assert.deepEqual(container.fields.map(f => f.gridColumn), [2, 9])
+  assert.equal(container.itemsParentAttributes.city.colSpan, 2)
+  assert.equal(container.itemsParentAttributes.zip.colSpan, 9)
+  assert.equal(container.itemsParentAttributes.zip.className, 'postal')
+  assert.equal(container.itemsParentAttributes.zip.style.color, 'green')
+  const changed = changeColumns(resized, 3, 'row')
+  assert.equal(place(changed, 'zip').columns, 3)
+  assert.equal(changed.fields[2].itemsParentAttributes.zip.colSpan, 3)
+})
+
+test('expanding an eight-track container keeps untouched rows within twelve columns', () => {
+  const schema = sample()
+  const row = schema.fields[2]
+  row.columns = 8
+  row.fields = Array.from({ length: 9 }, (_, i) => ({ fieldId: 'item' + i, type: 'text', gridColumn: 1 }))
+  const resized = resizeWidth(schema, place(schema, 'item8'), 4)
+  const widths = resized.fields[2].fields.map(f => f.gridColumn)
+  assert.equal(widths.slice(0, 8).reduce((a, b) => a + b), 12)
+  assert.equal(widths[8], 4)
 })
 
 test('renaming updates conditions, equality rules, API references, and submit logic', () => {

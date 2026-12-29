@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { ArrowDown, ArrowUp, CircleHelp, CodeXml, Copy, Plus, Trash2, X } from 'lucide-react'
 import type { FormOptions, SingleCondition, ValidationRule } from 'react-forminate'
 import { choices, inputs, makeField, toolFor, type Tool } from './catalog.js'
-import { changeColumns, clamp, columnsOf, isParent, nestedColumns, placements, renameField, resize,
+import { changeColumns, clamp, columnsOf, isParent, nestedColumns, placements, renameField, resize, resizeGrid, resizeWidth,
   setOptions, update, validId, type Field, type Patch, type Placement, type Schema } from './schema.js'
 import { Button, IconButton, Input, Section, Select, Switch, Textarea } from './ui.js'
 import { useI18n } from './i18n.js'
@@ -221,6 +221,7 @@ export function Inspector({ schema, selected, tools, edit, move, copy, erase, co
     <Pick key={key} label={label} value={prop(field, key) ?? options[0]} options={options} change={s => apply({ [key]: s })} />
   const dataField = inputs.includes(type) || choices.includes(type) || type === 'file' || type === 'gridview'
   const width = Number(field.gridColumn ?? (parent ? 1 : columns))
+  const sizing = resizeGrid(schema, selected)
   const height = Number(field.gridRow ?? 1)
   const Icon = toolFor(type, tools).icon
   return <>
@@ -250,7 +251,7 @@ export function Inspector({ schema, selected, tools, edit, move, copy, erase, co
         {toggle('loading', 'Loading')}
       </>}
       {type === 'container' && <>
-        <Pick label="Columns" options={Array.from({ length: 12 }, (_, i) => String(i + 1))} value={nestedColumns(field)}
+        <Pick label="Columns" options={Array.from({ length: Math.max(12, nestedColumns(field)) }, (_, i) => String(i + 1))} value={nestedColumns(field)}
           change={s => edit(changeColumns(schema, +s, id))} />
         {num('gap', 'Gap (px)')}
       </>}
@@ -268,11 +269,11 @@ export function Inspector({ schema, selected, tools, edit, move, copy, erase, co
     </Section>}
     <Section title="Layout" open>
       {(!parent && schema.options?.layout?.layoutType !== 'grid') ? <p>{t('Choose Grid under Form to resize fields.')}</p> : <>
-        <div className="fb-line">{t('Column span')} <span dir="ltr" className="fb-muted">{number(width)} / {number(columns)}</span></div>
+        <div className="fb-line">{t('Column span')} <span dir="ltr" className="fb-muted">{number(sizing.width)} / {number(sizing.columns)}</span></div>
         <div className="fb-spans" role="group" aria-label={t('Column span')}>
-          {Array.from({ length: columns }, (_, i) => <button type="button" aria-label={t(i ? 'Span {count} columns' : 'Span {count} column', { count: i + 1 })} key={i}
-            aria-pressed={i + 1 === width} data-filled={i < width}
-            onClick={() => edit(resize(schema, selected, i + 1))} />)}
+          {Array.from({ length: sizing.columns }, (_, i) => <button type="button" aria-label={t(i ? 'Span {count} columns' : 'Span {count} column', { count: i + 1 })} key={i}
+            aria-pressed={i + 1 === sizing.width} data-filled={i < sizing.width}
+            onClick={() => edit(resizeWidth(schema, selected, i + 1))} />)}
         </div>
         <div className="fb-line">{t('Row span')} <div className="fb-step">
           <IconButton title={t('Decrease row span')} disabled={height <= 1} onClick={() => edit(resize(schema, selected, width, height - 1))}>−</IconButton>

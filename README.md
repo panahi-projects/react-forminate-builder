@@ -17,6 +17,7 @@ The demo keeps drafts and saved versions in local storage. Open the gallery besi
 
 - Click or drag a toolbox item to add it. Select a field to edit it. Drag the field or the grip to move it. Drop near a side to share a row. The ghost shows the new width, using the remaining columns or splitting a full field. Drop near the top or bottom to reorder vertically. Use the side handles to resize. A branch icon marks conditional fields.
 - **Add row** creates a container. Choose a column count, then drag fields inside or use **Add field**. Select the row name to adjust the column count and gap.
+- To resize a field inside a group or container, select the child and drag a side handle, focus a handle and press an arrow key, or choose **Field → Layout → Column span**. On a 12-column form, you can set adjacent fields to 5 and 7 columns. The first width change expands a coarser parent grid and scales the other children to match.
 - **Properties → Form** controls the overall grid, flex or block layout, submission, and behavior. **Field → Layout** controls column span, row span, and position.
 - **Preview** runs the actual form. Submit valid sample data to see the JSON values in the demo. The demo omits password and file fields from that display. It does not store submissions.
 - **Code** edits the native JSON. **Export** downloads, copies, imports, or starts a new form. Review imported JSON before applying it.

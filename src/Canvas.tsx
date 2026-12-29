@@ -1,7 +1,7 @@
 import { useState, type CSSProperties, type DragEvent, type PointerEvent, type ReactNode } from 'react'
 import { CalendarDays, ChevronDown, Copy, GitBranch, GripVertical, Plus, Table2, Trash2, Upload } from 'lucide-react'
 import { useI18n } from './i18n.js'
-import { clamp, columnsOf, grid, isParent, labelOf, nestedColumns, resize, sideDrop, type Destination, type Field, type Placement, type Schema } from './schema.js'
+import { clamp, columnsOf, grid, isParent, labelOf, nestedColumns, nestedFields, resizeGrid, resizeWidth, sideDrop, type Destination, type Field, type Placement, type Schema } from './schema.js'
 import type { Tool } from './catalog.js'
 import { Button, DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger, IconButton } from './ui.js'
 import { Heading } from './FormRenderer.js'
@@ -134,28 +134,31 @@ export function Canvas({ schema, art, selected, select, drag, drop, dragging, to
   const layout = schema.options?.layout
   const columns = columnsOf(schema)
   const isGrid = layout?.layoutType === 'grid'
+  const sizing = selected && resizeGrid(schema, selected)
+  const drawing = selected && resizing?.id === selected.field.fieldId ? resizeWidth(schema, selected, resizing.width) : schema
 
   function startResize(e: PointerEvent<HTMLButtonElement>, side: number) {
-    if (!selected) return
+    if (!selected || !sizing) return
     e.preventDefault()
     const element = e.currentTarget
     const parent = element.closest('.fb-fields')!
     const gap = parseFloat(getComputedStyle(parent).columnGap) || 0
     const scale = parent.getBoundingClientRect().width / parent.clientWidth
-    const step = (parent.clientWidth + gap) * scale / selected.columns
+    const step = (parent.clientWidth + gap) * scale / sizing.columns
     const direction = getComputedStyle(parent).direction === 'rtl' ? -side : side
     const start = e.clientX
-    const initial = Number(selected.field.gridColumn || selected.columns)
+    const initial = sizing.width
     let width = initial
     element.setPointerCapture(e.pointerId)
     element.onpointermove = event => {
-      width = clamp(initial + direction * (event.clientX - start) / step, selected.columns)
-      setResizing({ id: selected.field.fieldId, width })
+      const next = clamp(initial + direction * (event.clientX - start) / step, sizing.columns)
+      if (next !== width) setResizing({ id: selected.field.fieldId, width: next })
+      width = next
     }
     element.onlostpointercapture = () => {
       element.onpointermove = element.onlostpointercapture = null
       setResizing(undefined)
-      if (width !== initial) resizeField(resize(schema, selected, width))
+      if (width !== initial) resizeField(resizeWidth(schema, selected, width))
     }
   }
 
@@ -183,7 +186,7 @@ export function Canvas({ schema, art, selected, select, drag, drop, dragging, to
   function renderFields(fields: Field[], parent: Field | null): ReactNode {
     const id = parent?.fieldId ?? null
     const cols = parent ? nestedColumns(parent) : columns
-    const gap = parent && 'gap' in parent ? parent.gap : 16
+    const gap = parent?.styles?.gap ?? (parent && 'gap' in parent ? parent.gap : 16)
     const style: CSSProperties = parent ? { display: 'grid', gridTemplateColumns: grid(cols), gap } :
       { display: layout?.layoutType ?? 'block', ...layout?.layoutConfig }
     const hot = dragging && target?.parent === id ? target : undefined
@@ -198,7 +201,7 @@ export function Canvas({ schema, art, selected, select, drag, drop, dragging, to
       {fields.map((field, index) => {
         const current = field.fieldId
         const active = selected?.field.fieldId === current
-        const width = resizing?.id === current ? resizing.width : clamp(Number(field.gridColumn ?? (parent ? 1 : cols)), cols)
+        const width = clamp(Number(field.gridColumn ?? (parent ? 1 : cols)), cols)
         const height = clamp(Number(field.gridRow ?? 1), 100)
         const canSize = !!parent || isGrid
         const nested = isParent(field)
@@ -215,7 +218,7 @@ export function Canvas({ schema, art, selected, select, drag, drop, dragging, to
           data-drop={line === index ? 'before' : line === fields.length && index + 1 === fields.length ? 'after' : undefined}>
           {nested ? <>
             <button type="button" className="fb-group-title" {...events}><GripVertical size={15} />{labelOf(field)}</button>
-            {renderFields(field.fields ?? [], field)}
+            {renderFields(nestedFields(field), field)}
           </> : <FieldTarget field={field} preview={tools.find(tool => tool.type === field.type)?.designPreview} active={active} {...events} />}
           <ConditionFlag field={field} />
           {active && <>
@@ -224,14 +227,14 @@ export function Canvas({ schema, art, selected, select, drag, drop, dragging, to
               <IconButton title={t('Duplicate field')} onClick={duplicate}><Copy /></IconButton>
               <IconButton title={t('Delete field')} onClick={erase}><Trash2 /></IconButton>
             </div>
-            {canSize && cols > 1 && [-1, 1].map(side => <button key={side} type="button" className="fb-resize"
+            {canSize && sizing && sizing.columns > 1 && [-1, 1].map(side => <button key={side} type="button" className="fb-resize"
               data-side={side} aria-label={side === 1 ? t('Resize from end') : t('Resize from start')}
               title={t('Drag or use arrow keys to resize')} onPointerDown={e => startResize(e, side)}
               onKeyDown={e => {
                 if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') {
                   e.preventDefault()
                   const direction = dir === 'rtl' ? -side : side
-                  resizeField(resize(schema, selected, width + (e.key === 'ArrowRight' ? 1 : -1) * direction))
+                  resizeField(resizeWidth(schema, selected, sizing.width + (e.key === 'ArrowRight' ? 1 : -1) * direction))
                 }
               }} />)}
             {resizing && <span className="fb-measure" dir="ltr">{number(width)} / {number(cols)}</span>}
@@ -260,7 +263,7 @@ export function Canvas({ schema, art, selected, select, drag, drop, dragging, to
     <button type="button" aria-label={t('Edit form settings')} className="fb-edit-heading" onClick={() => select(null)}>
       <Heading schema={schema} art={art} />
     </button>
-    {renderFields(schema.fields, null)}
+    {renderFields(drawing.fields, null)}
     <DropdownMenu dir={dir}>
       <DropdownMenuTrigger asChild>
         <button type="button" className="fb-add-row"><Plus size={16} />{t('Add row')}</button>

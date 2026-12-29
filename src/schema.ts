@@ -59,15 +59,31 @@ export const labelOf = (field: Field) => String(('text' in field && field.text) 
 export const isParent = (f: Field) => f.type === 'group' || f.type === 'container'
 export const clamp = (n: number, max: number, min = 1) => Math.min(max, Math.max(min, Math.round(n) || min))
 
-export function columnsOf(schema: Schema) {
-  const template = schema.options?.layout?.layoutConfig?.gridTemplateColumns
-  if (!template) return 12
+function templateColumns(template: string) {
   const repeat = template.match(/^repeat\(\s*(\d+),/)
   return clamp(repeat ? Number(repeat[1]) : template.split(/\s+(?![^()]*\))/).length, 48)
 }
 
+export function columnsOf(schema: Schema) {
+  const template = schema.options?.layout?.layoutConfig?.gridTemplateColumns
+  return template ? templateColumns(template) : 12
+}
+
 export function nestedColumns(field: Field) {
+  const template = field.styles?.gridTemplateColumns
+  if (typeof template === 'string' && (field.type === 'container' || field.styles?.display === 'grid')) {
+    return templateColumns(template)
+  }
   return field.type === 'container' ? clamp(Number('columns' in field && field.columns || 1), 48) : 1
+}
+
+export function nestedFields(owner: Field) {
+  const fields = owner.fields ?? []
+  if (owner.type !== 'container' || !('itemsParentAttributes' in owner)) return fields
+  return fields.map(field => {
+    const span = owner.itemsParentAttributes?.[field.fieldId]?.colSpan
+    return span && span !== field.gridColumn ? { ...field, gridColumn: span } : field
+  })
 }
 
 export function placements(schema: Schema) {
@@ -75,7 +91,7 @@ export function placements(schema: Schema) {
   function collect(fields: Field[], parent: string | null, columns: number) {
     fields.forEach((field, index) => {
       result.push({ parent, columns, index, field, count: fields.length })
-      if (field.fields) collect(field.fields, field.fieldId, nestedColumns(field))
+      if (field.fields) collect(nestedFields(field), field.fieldId, nestedColumns(field))
     })
   }
   collect(schema.fields, null, columnsOf(schema))
@@ -112,21 +128,50 @@ function replaceList(schema: Schema, parent: string | null, fields: Field[]): Sc
 
 function list(schema: Schema, parent: string | null) {
   if (!parent) return schema.fields
-  return placements(schema).find(p => p.field.fieldId === parent)?.field.fields ?? []
+  const owner = placements(schema).find(p => p.field.fieldId === parent)?.field
+  return owner ? nestedFields(owner) : []
 }
 
 export function resize(schema: Schema, place: Placement, width: number, height = Number(place.field.gridRow ?? 1)) {
-  const next = update(schema, place.field.fieldId, { gridColumn: clamp(width, place.columns), gridRow: clamp(height, 100) })
-  return place.parent ? replaceList(next, place.parent, list(next, place.parent)) : next
+  const fields = list(schema, place.parent).map(f => f.fieldId === place.field.fieldId
+    ? { ...f, gridColumn: clamp(width, place.columns), gridRow: clamp(height, 100) } : f)
+  return replaceList(schema, place.parent, fields)
 }
 
-export function changeColumns(schema: Schema, columns: number, parent: string | null = null) {
+export function resizeGrid(schema: Schema, place: Placement) {
+  const columns = Math.max(columnsOf(schema), place.columns)
+  const span = Number(place.field.gridColumn ?? (place.parent ? 1 : place.columns))
+  return { columns, width: clamp(span * columns / place.columns, columns) }
+}
+
+export function resizeWidth(schema: Schema, place: Placement, width: number) {
+  const grid = resizeGrid(schema, place)
+  width = clamp(width, grid.columns)
+  if (width === grid.width) return schema
+  const next = grid.columns === place.columns ? schema : changeColumns(schema, grid.columns, place.parent, true)
+  return resize(next, { ...place, columns: grid.columns }, width)
+}
+
+export function changeColumns(schema: Schema, columns: number, parent: string | null = null, scale = false) {
   const owner = placements(schema).find(p => p.field.fieldId === parent)?.field
   const old = owner ? nestedColumns(owner) : columnsOf(schema)
-  const fields = list(schema, parent).map(f => ({
-    ...f, gridColumn: owner ? clamp(Number(f.gridColumn || 1), columns) : clamp(Number(f.gridColumn || old) * columns / old, columns),
-  }))
-  if (parent) return replaceList(update(schema, parent, { columns }), parent, fields)
+  let end = 0
+  const fields = list(schema, parent).map(f => {
+    const span = clamp(Number(f.gridColumn ?? (owner ? 1 : old)), old)
+    if (!owner) return { ...f, gridColumn: clamp(span * columns / old, columns) }
+    if (!scale) return { ...f, gridColumn: clamp(span, columns) }
+    // Round track boundaries so a complete row still fits when grids aren't divisible.
+    const start = end + span > old ? 0 : end
+    end = start + span
+    return { ...f, gridColumn: Math.round(end * columns / old) - Math.round(start * columns / old) }
+  })
+  if (owner) {
+    const styles = { ...owner.styles, gridTemplateColumns: grid(columns) }
+    const patch = owner.type === 'group'
+      ? { styles: { gap: 16, minWidth: 0, ...styles, display: 'grid' } }
+      : { columns, styles }
+    return replaceList(update(schema, owner.fieldId, patch), parent, fields)
+  }
   const layout = schema.options?.layout
   return setOptions({ ...schema, fields }, { layout: {
     layoutType: 'grid', layoutConfig: { ...layout?.layoutConfig, gridTemplateColumns: grid(columns) },
@@ -170,7 +215,14 @@ export function insert(schema: Schema, field: Field, target: Destination): Schem
   const fields = [...list(next, target.parent)]
   const at = same && old.index < target.index ? target.index - 1 : target.index
   const columns = owner ? nestedColumns(owner) : columnsOf(schema)
-  const defaultWidth = owner ? 1 : columns
+  let defaultWidth = owner ? 1 : columns
+  if (owner && !same && target.width == null && columns >= columnsOf(schema)) {
+    const used = fields.slice(0, at).reduce((sum, f) => {
+      const span = Number(f.gridColumn ?? 1)
+      return sum + span > columns ? span : sum + span
+    }, 0)
+    defaultWidth = columns - used || columns
+  }
   const width = clamp(target.width ?? (same ? Number(field.gridColumn ?? defaultWidth) : defaultWidth), columns)
   if (same && at === old.index && !target.siblingWidth && width === Number(field.gridColumn ?? defaultWidth)) return schema
   if (same) fields.splice(old.index, 1)
