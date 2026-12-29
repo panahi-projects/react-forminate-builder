@@ -156,7 +156,7 @@ export function sideDrop(row: RowCell[], anchor: RowCell, after: boolean, column
     if (cell.index >= index) return start
     return start + (cell.id === siblingWidth?.id ? siblingWidth.width : cell.width)
   }, 1)
-  return { index, width, siblingWidth, column: column > columns ? 1 : column }
+  return { index, width, siblingWidth, column }
 }
 
 export function insert(schema: Schema, field: Field, target: Destination): Schema {

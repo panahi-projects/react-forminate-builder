@@ -1,7 +1,8 @@
 import { useState, type CSSProperties, type DragEvent, type PointerEvent, type ReactNode } from 'react'
 import { CalendarDays, ChevronDown, Copy, GitBranch, GripVertical, Plus, Table2, Trash2, Upload } from 'lucide-react'
 import { useI18n } from './i18n.js'
-import { clamp, columnsOf, grid, isParent, labelOf, nestedColumns, resize, type Destination, type Field, type Placement, type Schema } from './schema.js'
+import { clamp, columnsOf, grid, isParent, labelOf, nestedColumns, resize, sideDrop, type Destination, type Field, type Placement, type Schema } from './schema.js'
+import type { Tool } from './catalog.js'
 import { Button, DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger, IconButton } from './ui.js'
 import { Heading } from './FormRenderer.js'
 
@@ -35,6 +36,25 @@ function MockField({ field }: { field: Field }) {
   </span>
 }
 
+interface FieldTargetProps {
+  field: Field
+  preview?: ReactNode
+  active: boolean
+  draggable: boolean
+  onClick: () => void
+  onDragStart: (event: DragEvent) => void
+}
+
+function FieldTarget({ field, active, preview, ...events }: FieldTargetProps) {
+  const { t } = useI18n()
+  return <>
+    {preview != null && <div inert className="fb-custom-preview">{preview}</div>}
+    <button type="button" className="fb-hit" aria-label={t('Edit {name}', { name: labelOf(field) })} aria-pressed={active} {...events}>
+      {preview == null && <MockField field={field} />}
+    </button>
+  </>
+}
+
 function ConditionFlag({ field }: { field: Field }) {
   const { t } = useI18n()
   const labels = []
@@ -53,7 +73,9 @@ interface CanvasProps {
   select: (id: string | null) => void
   drag: (e: DragEvent, id: string) => void
   drop: (to: Destination) => void
-  dragging: boolean
+  dragging?: { type: string } | { id: string }
+  tools: Tool[]
+  add: (type: string, destination: Destination) => void
   resizeField: (schema: Schema) => void
   duplicate: () => void
   erase: () => void
@@ -62,9 +84,52 @@ interface CanvasProps {
   guides: boolean
 }
 
-export function Canvas({ schema, art, selected, select, drag, drop, dragging, resizeField, duplicate, erase, row, chooseTool, guides }: CanvasProps) {
+type DropPreview = Destination & { ghost?: CSSProperties; append?: boolean }
+
+function gridTarget(
+  e: DragEvent<HTMLElement>, parent: string | null, fields: Field[], cols: number, moving?: string,
+): DropPreview | undefined {
+  const container = e.currentTarget
+  const style = getComputedStyle(container)
+  const canSplit = cols > 1 && style.display === 'grid' && style.gridTemplateColumns.includes(' ')
+  const cells = Array.from(container.querySelectorAll<HTMLElement>(':scope > .fb-cell')).map((element, index) => ({
+    id: fields[index].fieldId, index, element, rect: element.getBoundingClientRect(),
+    width: clamp(Number(fields[index].gridColumn ?? (parent ? 1 : cols)), cols),
+  }))
+  const { clientX: x, clientY: y } = e
+  const hit = cells.find(({ rect }) => x >= rect.left && x <= rect.right && y >= rect.top && y <= rect.bottom)
+  if (hit && moving === hit.id) return
+  const vertical = hit && (y - hit.rect.top) / hit.rect.height
+  if (hit && isParent(fields[hit.index]) && y > hit.rect.top + 10 && y < hit.rect.bottom - 10) {
+    return { parent: hit.id, index: fields[hit.index].fields?.length ?? 0, append: true }
+  }
+  if (canSplit && (vertical == null || (vertical > .2 && vertical < .8))) {
+    const row = cells.filter(({ rect }) => rect.top <= y && y <= rect.bottom)
+    const rtl = style.direction === 'rtl'
+    const before = (rect: DOMRect) => rtl ? x > rect.right : x < rect.left
+    const next = row.find(cell => before(cell.rect))
+    const anchor = hit ?? next ?? row.at(-1)
+    if (anchor && anchor.id !== moving) {
+      const { rect } = anchor
+      const after = rtl ? x < rect.left + rect.width / 2 : x > rect.left + rect.width / 2
+      const { column, ...to } = sideDrop(row, anchor, after, cols, moving)
+      if (column > cols) return { parent, ...to }
+      const ghost = {
+        gridColumn: column + ' / span ' + to.width,
+        top: anchor.element.offsetTop,
+        height: anchor.element.offsetHeight,
+      }
+      return { parent, ...to, ghost }
+    }
+  }
+  if (hit) return { parent, index: hit.index + Number((vertical ?? 0) > .5) }
+  const next = cells.find(({ rect }) => rect.top > y)
+  return { parent, index: next?.index ?? fields.length }
+}
+
+export function Canvas({ schema, art, selected, select, drag, drop, dragging, tools, add, resizeField, duplicate, erase, row, chooseTool, guides }: CanvasProps) {
   const { t, number, dir } = useI18n()
-  const [target, setTarget] = useState<Destination>()
+  const [target, setTarget] = useState<DropPreview>()
   const [resizing, setResizing] = useState<{ id: string; width: number }>()
   const layout = schema.options?.layout
   const columns = columnsOf(schema)
@@ -94,28 +159,25 @@ export function Canvas({ schema, art, selected, select, drag, drop, dragging, re
     }
   }
 
-  function zone(parent: string | null, index: number, dynamic = false) {
-    const location = (e: DragEvent) => {
-      const rect = e.currentTarget.getBoundingClientRect()
-      const after = dynamic && (rect.width < 260 && Math.abs(e.clientY - rect.top - rect.height / 2) < rect.height * 0.3
-        ? e.clientX > rect.left + rect.width / 2 : e.clientY > rect.top + rect.height / 2)
-      return { parent, index: after ? index + 1 : index }
-    }
-    return {
-      onDragOver: (e: DragEvent) => {
-        if (!dragging) return
-        e.preventDefault()
-        e.stopPropagation()
-        const to = location(e)
-        if (to.parent !== target?.parent || to.index !== target?.index) setTarget(to)
-      },
-      onDrop: (e: DragEvent) => {
-        e.preventDefault()
-        e.stopPropagation()
-        if (dragging) drop(location(e))
+  const moving = dragging && 'id' in dragging ? dragging.id : undefined
+  function zone(parent: string | null, fields: Field[], cols?: number) {
+    function handle(e: DragEvent<HTMLElement>) {
+      if (!dragging) return
+      e.preventDefault()
+      e.stopPropagation()
+      if (e.currentTarget.closest('[data-moving=true]')) {
         setTarget(undefined)
-      },
+        return
+      }
+      const to = cols ? gridTarget(e, parent, fields, cols, moving) : { parent, index: fields.length, append: true }
+      if (e.type === 'drop') {
+        if (to) drop(to)
+        setTarget(undefined)
+      } else {
+        setTarget(to)
+      }
     }
+    return { onDragOver: handle, onDrop: handle }
   }
 
   function renderFields(fields: Field[], parent: Field | null): ReactNode {
@@ -124,8 +186,12 @@ export function Canvas({ schema, art, selected, select, drag, drop, dragging, re
     const gap = parent && 'gap' in parent ? parent.gap : 16
     const style: CSSProperties = parent ? { display: 'grid', gridTemplateColumns: grid(cols), gap } :
       { display: layout?.layoutType ?? 'block', ...layout?.layoutConfig }
-    const hot = dragging && target?.parent === id
-    return <div className="fb-fields" style={style} {...zone(id, fields.length)}>
+    const hot = dragging && target?.parent === id ? target : undefined
+    const line = hot && !hot.ghost && !hot.append ? hot.index : undefined
+    return <div className="fb-fields" style={style} {...zone(id, fields, cols)}>
+      {hot?.ghost && hot.width && <div className="fb-ghost-field" style={hot.ghost}>
+        <Plus size={15} />{t('Drop here')}<bdi dir="ltr">{number(hot.width)} / {number(cols)}</bdi>
+      </div>}
       {guides && !parent && isGrid && <div className="fb-guides" style={{ gridTemplateColumns: grid(cols), columnGap: style.columnGap }}>
         {Array.from({ length: cols }, (_, i) => <i key={i} />)}
       </div>}
@@ -145,14 +211,12 @@ export function Canvas({ schema, art, selected, select, drag, drop, dragging, re
           onClick: () => select(current),
         }
         return <div key={current} className="fb-cell" data-selected={active} data-group={nested} style={placement}
-          data-drop={hot && target?.index === index ? 'before' : hot && target?.index === fields.length && index + 1 === fields.length ? 'after' : undefined}
-          {...zone(id, index, true)}>
+          data-moving={moving === current}
+          data-drop={line === index ? 'before' : line === fields.length && index + 1 === fields.length ? 'after' : undefined}>
           {nested ? <>
             <button type="button" className="fb-group-title" {...events}><GripVertical size={15} />{labelOf(field)}</button>
             {renderFields(field.fields ?? [], field)}
-          </> : <button type="button" className="fb-hit" aria-label={t('Edit {name}', { name: labelOf(field) })} aria-pressed={active} {...events}>
-            <MockField field={field} />
-          </button>}
+          </> : <FieldTarget field={field} preview={tools.find(tool => tool.type === field.type)?.designPreview} active={active} {...events} />}
           <ConditionFlag field={field} />
           {active && <>
             <div className="fb-field-bar">
@@ -174,13 +238,25 @@ export function Canvas({ schema, art, selected, select, drag, drop, dragging, re
           </>}
         </div>
       })}
-      {(parent || !fields.length) && <button className="fb-empty" type="button" onClick={() => chooseTool(id)} {...zone(id, fields.length)}>
-        <Plus size={15} />{parent ? t('Add field') : t('Drag fields here or click to add')}
+      {parent ? <DropdownMenu dir={dir}>
+        <DropdownMenuTrigger asChild>
+          <button type="button" className="fb-empty" data-over={hot?.append} {...zone(id, fields)}><Plus size={15} />{t('Add field')}</button>
+        </DropdownMenuTrigger>
+        <DropdownMenuContent className="fb-tools-menu" align="center" aria-label={t('Add field')}>
+          {tools.map(({ name, type, icon: Icon }) =>
+            <DropdownMenuItem key={type} onSelect={() => add(type, { parent: id, index: fields.length })}>
+              <Icon />{name}
+            </DropdownMenuItem>)}
+        </DropdownMenuContent>
+      </DropdownMenu> : !fields.length && <button className="fb-empty" type="button" data-over={hot?.append} onClick={() => chooseTool(id)} {...zone(id, fields)}>
+        <Plus size={15} />{t('Drag fields here or click to add')}
       </button>}
     </div>
   }
 
-  return <div className="fb-design" {...zone(null, schema.fields.length)}>
+  return <div className="fb-design" {...zone(null, schema.fields)} onDragLeave={e => {
+    if (!(e.relatedTarget instanceof Node) || !e.currentTarget.contains(e.relatedTarget)) setTarget(undefined)
+  }}>
     <button type="button" aria-label={t('Edit form settings')} className="fb-edit-heading" onClick={() => select(null)}>
       <Heading schema={schema} art={art} />
     </button>

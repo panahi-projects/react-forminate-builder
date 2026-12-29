@@ -13,3 +13,37 @@
   box-shadow: var(--fb-shadow);
   cursor: help;
 }
+
+.fb-menu.fb-tools-menu { max-height: min(320px, var(--radix-dropdown-menu-content-available-height)) }
+.fb-custom-preview { min-width: 0; overflow-wrap: anywhere }
+.fb-custom-preview + .fb-hit { position: absolute; inset: 0; height: 100% }
+
+.fb-cell[data-moving=true] { opacity: .5 }
+.fb-empty[data-over=true],
+.fb-ghost-field {
+  background: var(--fb-lilac);
+  border: 2px dashed var(--fb-accent);
+  color: var(--fb-hover);
+}
+.fb-ghost-field {
+  position: absolute;
+  pointer-events: none;
+  z-index: 4;
+  inset-inline: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 6px;
+  min-width: 0;
+  overflow: hidden;
+  border-radius: var(--fb-r);
+  font-size: 13px;
+  font-weight: 550;
+}
+.fb-ghost-field bdi {
+  padding: 2px 6px;
+  border-radius: 6px;
+  background: var(--fb-white);
+  font-size: 12px;
+}
