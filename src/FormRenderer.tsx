@@ -45,7 +45,7 @@ function RenderedForm({ headerArt, className = '', configure, formData, allowedO
   const schema = useMemo(() => configure ? configure(formData) : formData, [configure, formData])
   const layout = schema.options?.layout
   const rowGap = layout?.layoutType === 'grid' ? layout.layoutConfig?.rowGap : undefined
-  const style = { '--fb-validation-gap': rowGap || '0px' } as CSSProperties
+  const style = { '--fb-validation-gap': rowGap || '0px', '--fb-file-label': JSON.stringify(t('Choose file')) } as CSSProperties
   return <div className={'fb-renderer ' + className} style={style} lang={locale} dir={dir}>
     <Heading schema={schema} art={headerArt} />
     <Boundary schema={schema} errorText={t('This form could not render. Check the field settings and schema.')}>

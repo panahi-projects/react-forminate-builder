@@ -113,6 +113,50 @@ try {
   await button('Edit Portfolio').waitFor()
   assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), 390)
   await testCanvas(page)
+  await page.setViewportSize({ width: 1440, height: 900 })
+  await click('Code')
+  const json = page.getByLabel('Form JSON', { exact: true })
+  const grouped = JSON.parse(await json.inputValue())
+  grouped.fields = [{
+    type: 'group', fieldId: 'group1', as: 'fieldset', label: 'Group 1', gridColumn: 12,
+    styles: { display: 'grid', gridTemplateColumns: 'repeat(12, minmax(0, 1fr))', gap: 16 },
+    fields: [
+      { type: 'file', fieldId: 'upload', label: 'File upload', gridColumn: 5 },
+      { type: 'multiSelect', fieldId: 'topics', label: 'Multi-select', placeholder: 'Select options',
+        gridColumn: 7, options: [{ label: 'One', value: 'one' }] },
+    ],
+  }]
+  await json.fill(JSON.stringify(grouped))
+  await click('Apply JSON')
+  const metrics = selector => page.locator(selector).evaluate(el => {
+    const { x, y, width, height } = el.getBoundingClientRect()
+    const { borderRadius, borderColor, paddingInlineStart } = getComputedStyle(el)
+    return { x, y, width, height, borderRadius, borderColor, paddingInlineStart }
+  })
+  const group = await metrics('.fb-cell[data-group=true]')
+  const upload = await metrics('.fb-cell[data-group=true] .fb-cell:first-child .fb-dummy')
+  const topics = await metrics('.fb-cell[data-group=true] .fb-cell:nth-child(2) .fb-dummy')
+  await click('Preview')
+  await page.locator('#upload').waitFor()
+  const live = await metrics('#group1')
+  assert.equal(live.width, group.width)
+  assert.equal(live.borderRadius, group.borderRadius)
+  assert.equal(live.borderColor, group.borderColor)
+  assert.equal(live.paddingInlineStart, group.paddingInlineStart)
+  for (const [design, selector] of [[upload, '#upload'], [topics, '#topics .multiselect-input-container']]) {
+    const control = await metrics(selector)
+    assert.equal(control.height, design.height)
+    assert.ok(Math.abs(control.width - design.width) < 1)
+    assert.ok(Math.abs((control.x - live.x) - (design.x - group.x)) < 1)
+    assert.ok(Math.abs((control.y - live.y) - (design.y - group.y)) < 1)
+  }
+  const chooser = page.waitForEvent('filechooser')
+  await page.locator('#upload').click()
+  await (await chooser).setFiles({ name: 'sample.txt', mimeType: 'text/plain', buffer: Buffer.from('ok') })
+  await click('Remove sample.txt')
+  await page.locator('#topics .multiselect-input-container').click()
+  await page.getByRole('option', { name: 'One' }).click()
+  await page.locator('#topics .multiselect-selected-tag').waitFor()
   assert.deepEqual(errors, [])
   console.log('Browser checks passed')
 } finally {

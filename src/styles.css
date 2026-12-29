@@ -69,7 +69,7 @@
 .fb-outline:hover { background: var(--fb-soft) }
 .fb-danger { color: var(--fb-danger) }
 .fb-danger:hover { background: #fff2f4 }
-.fb-input,.fb-dummy {
+.fb-input,.fb-dummy,.fb-renderer .file-input-container > input[type=file] {
   display: flex; background-color: var(--fb-white); width: 100%; min-width: 0; height: 38px;
   border: 1px solid var(--fb-input); border-radius: var(--fb-r); align-items: center; gap: 8px;
   color: var(--fb-ink); font-size: 13px; font-weight: 400; padding: 0 11px; box-shadow: 0 1px 2px #161e3a06;
@@ -215,11 +215,11 @@
 .fb-hit { display: flex; align-items: stretch; text-align: start; cursor: grab; flex: 1; width: 100%; min-width: 0 }
 .fb-hit > * { pointer-events: none }
 .fb-mock { display: flex; flex-direction: column; width: 100%; gap: 8px; min-width: 0 }
-.fb-label,.fb-renderer .fb-live-label { font-size: 14px; font-weight: 560; line-height: 1.35; color: var(--fb-ink); overflow-wrap: anywhere }
+.fb-label,.fb-renderer .form-content label[for] { font-size: 14px; font-weight: 560; line-height: 1.35; color: var(--fb-ink); overflow-wrap: anywhere }
 .fb-required { color: #e04164 }
-.fb-dummy { color: var(--fb-faint); min-height: 42px; font-size: 14px; padding-inline: 13px; overflow: hidden; white-space: nowrap; text-overflow: ellipsis }
+.fb-dummy,.fb-renderer .file-input-container > input[type=file] { color: var(--fb-faint); min-height: 42px; font-size: 14px; padding-inline: 13px; overflow: hidden; white-space: nowrap; text-overflow: ellipsis }
 .fb-dummy[data-filled=true] { color: var(--fb-ink) }
-.fb-dummy svg:last-child { margin-inline-start: auto; color: var(--fb-muted) }
+.fb-dummy svg:last-child:not(:first-child) { margin-inline-start: auto; color: var(--fb-muted) }
 .fb-long { align-items: start; padding-top: 11px; position: relative; flex: 1; min-height: 98px; white-space: pre-wrap }
 .fb-long::after { position: absolute; bottom: 4px; inset-inline-end: 4px; width: 9px; height: 9px; content: ""; background: linear-gradient(135deg,transparent 45%,#bbc1d0 45% 55%,transparent 55% 72%,#bbc1d0 72% 82%,transparent 82%) }
 .fb-help { font-size: 12px; color: var(--fb-muted); overflow-wrap: anywhere }
@@ -245,8 +245,9 @@
 .fb-empty { min-height: 72px; margin-top: 0; grid-column: 1 / -1 }
 .fb-add-row:hover,.fb-empty:hover,.fb-add-row[data-state=open] { color: var(--fb-accent); border-color: var(--fb-accent); background: var(--fb-tint) }
 .fb-send,.fb-renderer .submit-button { height: 42px; padding: 0 20px; font-size: 14px; font-weight: 550; margin: 24px 0 0; border-radius: var(--fb-r) }
-.fb-cell[data-group=true] { border: 1px solid var(--fb-line); padding: 16px; border-radius: 8px }
-.fb-group-title { display: flex; gap: 5px; align-items: center; text-align: start; min-height: 24px; font-weight: 600; margin-bottom: 14px; cursor: grab }
+.fb-cell[data-group=true],.fb-renderer .form-content fieldset { border: 1px solid var(--fb-line); padding: 16px; border-radius: var(--fb-r); min-width: 0; margin: 0 }
+.fb-group-title,.fb-renderer .form-content fieldset > legend { display: flex; gap: 5px; align-items: center; text-align: start; min-height: 24px; font-weight: 600; padding: 0 }
+.fb-group-title { margin-bottom: 14px; cursor: grab }
 .fb-group-title svg { color: var(--fb-muted) }
 .fb-guides { display: grid; position: absolute; inset: -12px 0; pointer-events: none; z-index: 3 }
 .fb-guides i { background-color: #7147eb10; border-inline: 1px solid #7147eb22 }
@@ -270,16 +271,47 @@
 }
 .fb-renderer .form-element { min-height: 42px; box-shadow: 0 1px 2px #161e3a06; color: var(--fb-body) }
 .fb-renderer .form-element::placeholder { color: var(--fb-faint) }
-.fb-renderer .form-element:focus { border-color: var(--fb-accent); box-shadow: var(--fb-ring) }
+.fb-renderer .form-element:focus,.fb-renderer .file-input-container > input[type=file]:focus-visible { border-color: var(--fb-accent); box-shadow: var(--fb-ring) }
 .fb-renderer .form-textarea { min-height: 98px; line-height: 20px }
 .fb-renderer .form-submit-container { margin-top: 0 }
-.fb-renderer .form-content > div > div { min-width: 0 }
-.fb-renderer .form-content label[for] { font-size: 14px; font-weight: 550; margin-bottom: 8px; line-height: 1.35 }
+.fb-renderer .form-content > div > div,.fb-renderer .form-content [data-field] { min-width: 0 }
+.fb-renderer .form-content label[for] { margin-bottom: 8px }
 .fb-renderer .form-content :is([class*="errorPlaceholder"],[class*="errorMessage"]) {
   display: block; min-height: 18px; font-size: 12px; line-height: 18px;
   margin-block: 3px calc(-1 * min(var(--fb-validation-gap), 21px));
 }
-.fb-renderer .form-content fieldset { --fb-validation-gap: 0px }
+.fb-renderer .form-content fieldset { --fb-validation-gap: 0px; display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px }
+.fb-renderer .form-content fieldset > legend { float: inline-start; grid-column: 1 / -1; margin: 0 0 -2px }
+.fb-renderer .form-content fieldset [class*="errorPlaceholder"] { display: none }
+.fb-renderer .multiselect-input-container { padding-inline: 13px }
+.fb-renderer .multiselect-placeholder { color: var(--fb-faint) }
+.fb-renderer .multiselect-chevron-icon {
+  display: grid; place-items: center; width: 17px; height: 17px; margin-inline: auto 0;
+  color: var(--fb-muted); font-size: 0;
+}
+.fb-renderer .multiselect-chevron-icon::before {
+  content: ""; width: 8px; height: 8px; border: solid currentColor; border-width: 0 1.5px 1.5px 0; transform: translateY(-2px) rotate(45deg);
+}
+.fb-renderer .file-input-container { display: grid; grid-template-columns: minmax(0, 1fr); position: relative }
+.fb-renderer .file-input-container > input[type=file] { display: block; cursor: pointer; font-family: inherit; padding-block: 9px; color: transparent }
+.fb-renderer .file-input-container > input[type=file]::file-selector-button {
+  color: transparent; background: transparent; cursor: inherit; font: inherit; border: 0; padding: 0; width: 0; margin: 0;
+}
+.fb-renderer .file-input-container::before,.fb-renderer .file-input-container::after {
+  content: var(--fb-file-label); pointer-events: none; position: absolute; inset-block-start: 0; inset-inline: 46px 14px;
+  line-height: 42px; color: var(--fb-faint); white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.fb-renderer .file-input-container::before {
+  content: ""; inset-block-start: 9px; inset-inline-start: 14px; width: 24px; height: 24px; background: currentColor;
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 16V4m-6 6 6-6 6 6M3 16v3a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-3'/%3E%3C/svg%3E") center / contain no-repeat;
+}
+.fb-renderer .file-input-container:not(:has(> .file-previews)) > input[type=file][data-touched=true] {
+  color: var(--fb-body); padding-inline-start: 46px;
+}
+.fb-renderer .file-input-container:not(:has(> .file-previews)):has(> input[data-touched=true])::after { content: none }
+.fb-renderer .file-input-container > input:disabled { cursor: default; opacity: .55 }
+.fb-renderer .file-input-container > input[aria-invalid=true] { border-color: var(--fb-danger) }
+.fb-renderer .file-previews { overflow-wrap: anywhere }
 .fb-reset { margin-top: 16px }
 .fb-success { display: flex; align-items: center; gap: 8px; color: #177946; margin-top: 16px; font-size: 13px }
 .fb-success svg { width: 16px }
