@@ -1,6 +1,6 @@
 # React Forminate Builder
 
-![A contact form being designed on a laptop, previewed on a tablet and filled out on a phone](https://raw.githubusercontent.com/panahi-projects/react-forminate-builder/2bbddc9a1ce9e2071aac1dcbae76f83401d3e2fa/assets/readme/devices.png)
+![A contact form being designed on a laptop, previewed on a tablet and filled out on a phone](https://raw.githubusercontent.com/panahi-projects/react-forminate-builder/01d8792c5cd15d3a09a9ffb350d54e69a290e672/assets/readme/devices.png)
 
 Build forms visually in React or Next.js, save the layout and rules as JSON, and render the same form for your users. `FormBuilder` edits the form definition. `FormRenderer` collects answers using [React Forminate](https://react-forminate.netlify.app/).
 
@@ -49,7 +49,7 @@ In this support form, **Steps to reproduce** appears only for bug reports.
 3. In **Field → Conditions → Show if**, click **Add**. Choose `category`, `equals` and the string `Bug report`.
 4. Switch to **Preview** and change the category to test the rule. In **Build**, the branch icon marks the conditional field so you can still edit it.
 
-![A support form with the Show if rule set to category equals Bug report in the properties panel](https://raw.githubusercontent.com/panahi-projects/react-forminate-builder/2bbddc9a1ce9e2071aac1dcbae76f83401d3e2fa/assets/readme/rules.png)
+![A support form with the Show if rule set to category equals Bug report in the properties panel](https://raw.githubusercontent.com/panahi-projects/react-forminate-builder/01d8792c5cd15d3a09a9ffb350d54e69a290e672/assets/readme/rules.png)
 
 Drag a field beside another to share a row. The drop preview shows how much space it will take. Use the side handles or **Field → Layout → Column span** to resize fields, including those inside groups and containers. **Code** shows the JSON and **Export** lets you download or copy it.
 
@@ -97,7 +97,7 @@ Use field IDs as the keys in your response handler. Validate submissions on the 
 
 Embed the editor in a panel or dialog your app already owns. The toolbox and properties share a sidebar. On narrow screens they open as drawers, leaving the full width for the form.
 
-![Compact editor with the toolbox beside an access request form and Save in the toolbar](https://raw.githubusercontent.com/panahi-projects/react-forminate-builder/2bbddc9a1ce9e2071aac1dcbae76f83401d3e2fa/assets/readme/compact.png)
+![Compact editor with the toolbox beside an access request form and Save in the toolbar](https://raw.githubusercontent.com/panahi-projects/react-forminate-builder/01d8792c5cd15d3a09a9ffb350d54e69a290e672/assets/readme/compact.png)
 
 Give the parent a height. When switching between records, change the React `key` to give each form its own editing session.
 
@@ -146,7 +146,7 @@ export function BilingualEditor() {
 }
 ```
 
-![Persian appointment form with a right-to-left canvas, toolbox on the right and field properties on the left](https://raw.githubusercontent.com/panahi-projects/react-forminate-builder/2bbddc9a1ce9e2071aac1dcbae76f83401d3e2fa/assets/readme/persian.png)
+![Persian appointment form with a right-to-left canvas, toolbox on the right and field properties on the left](https://raw.githubusercontent.com/panahi-projects/react-forminate-builder/01d8792c5cd15d3a09a9ffb350d54e69a290e672/assets/readme/persian.png)
 
 ## Connect your application
 
