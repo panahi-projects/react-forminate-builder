@@ -1,0 +1,15 @@
+.fb-condition-flag {
+  position: absolute;
+  inset-block-end: -7px;
+  inset-inline-end: 8px;
+  display: grid;
+  place-items: center;
+  height: 22px;
+  width: 26px;
+  border-radius: 6px;
+  border: 1px solid var(--fb-white);
+  color: var(--fb-hover);
+  background: var(--fb-lilac);
+  box-shadow: var(--fb-shadow);
+  cursor: help;
+}
