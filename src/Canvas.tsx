@@ -29,7 +29,7 @@ function MockField({ field }: { field: Field }) {
       type === 'file' ? <span className="fb-dummy"><Upload />{t('Choose file')}</span> :
       <span className={'fb-dummy' + (type === 'textarea' ? ' fb-long' : '')} data-filled={!!value}
         style={type === 'textarea' && 'rows' in field ? { minHeight: Math.max(2, Number(field.rows || 4)) * 20 + 18 } : undefined}>
-        {text || (select ? t('Select an option') : type === 'date' ? t('mm/dd/yyyy') : '')}
+        <bdi>{text || (select ? t('Select an option') : type === 'date' ? t('mm/dd/yyyy') : '')}</bdi>
         {select && <ChevronDown size={17} />}{type === 'date' && <CalendarDays size={16} />}
       </span>}
     {description && !single && <span className="fb-help">{String(description)}</span>}

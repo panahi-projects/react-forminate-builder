@@ -50,4 +50,13 @@ export async function testCanvas(page) {
   await page.getByText('Conditions', { exact: true }).click()
   await button('Add').first().click()
   await page.getByRole('img', { name: 'Conditional visibility' }).waitFor()
+  await button('فارسی').click()
+  await page.getByRole('img', { name: 'نمایش شرطی' }).waitFor()
+  const rtlTarget = button('ویرایش Name')
+  const rect = await rtlTarget.boundingBox()
+  await button('وب‌سایت').dragTo(rtlTarget, { targetPosition: { x: rect.width - 10, y: 32 } })
+  const rtlFields = await fields()
+  assert.deepEqual(rtlFields.slice(0, 3).map(f => f.fieldId), ['tel', 'url', 'name'])
+  assert.deepEqual(rtlFields.slice(0, 3).map(f => f.gridColumn), [4, 4, 4])
+  await button('English').click()
 }
