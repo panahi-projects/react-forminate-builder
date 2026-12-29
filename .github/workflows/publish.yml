@@ -1,14 +1,36 @@
 name: Publish to npm
 on:
-  release:
-    types: [published]
+  push:
+    tags: ['v[0-9]+.[0-9]+.[0-9]+']
 
 permissions:
   contents: read
 
 jobs:
+  check-tag:
+    if: github.event.created && !github.event.deleted
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Require the tagged commit to be the tip of main
+        run: |
+          if [ "$(git rev-parse HEAD)" != "$(git rev-parse refs/remotes/origin/main)" ]; then
+            echo "::error::The version tag must point to the current tip of main."
+            exit 1
+          fi
+      - name: Match tag to package version
+        run: |
+          if [ "$GITHUB_REF_NAME" != "v$(node -p "require('./package.json').version")" ]; then
+            echo "::error::The tag must match the package.json version prefixed with v."
+            exit 1
+          fi
   verify:
-    if: github.event.release.prerelease == false
+    needs: check-tag
     uses: ./.github/workflows/ci.yml
   publish:
     needs: verify
@@ -25,7 +47,18 @@ jobs:
           node-version: 24
           registry-url: https://registry.npmjs.org
           package-manager-cache: false
-      - name: Match release tag to package version
-        run: test "$GITHUB_REF_NAME" = "v$(node -p "require('./package.json').version")"
       - run: npm ci
       - run: npm publish --access public --provenance
+  verify-publication:
+    needs: publish
+    runs-on: ubuntu-latest
+    permissions: {}
+    timeout-minutes: 8
+    steps:
+      - name: Confirm the exact version on the public registry
+        shell: bash
+        run: |
+          version="${GITHUB_REF_NAME#v}"
+          curl --fail --silent --show-error --max-time 12 --retry 10 --retry-all-errors --retry-delay 30 \
+            "https://registry.npmjs.org/react-forminate-builder/$version" |
+            jq -e --arg version "$version" '.version == $version'

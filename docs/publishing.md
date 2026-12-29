@@ -19,13 +19,15 @@
 
 ## Subsequent versions
 
-Start from a clean, up-to-date main branch with the changes to release. Choose patch, minor or major according to the change. These commands create and push a version commit and its tag.
+Start from a clean, up-to-date `main` branch with the changes to publish. Choose `patch`, `minor` or `major` according to the change. The following commands create a version commit and push it together with its tag. **This triggers public npm publication.**
 
 ```sh
 npm version patch
-git push origin main --follow-tags
+git push --atomic origin main "v$(node -p "require('./package.json').version")"
 ```
 
-After CI passes, create and publish a stable [GitHub Release](https://github.com/panahi-projects/react-forminate-builder/releases/new) for that tag, for example `v0.1.1`. The workflow runs verification again, checks the tag against package.json, then publishes with provenance using GitHub OIDC. A push to main only builds and tests. The release workflow skips prereleases. Skip creating a GitHub Release for an already manually published version.
+The [publish workflow](https://github.com/panahi-projects/react-forminate-builder/actions/workflows/publish.yml) runs for a new stable version tag such as `v0.1.2`. The tag must match `package.json` and point to the tip of `main` when the workflow checks out the source. Pushing a new tag separately on that same commit also triggers publication. After verification passes, GitHub Actions publishes with provenance using npm trusted publishing.
 
-If a workflow fails, check `npm view react-forminate-builder@0.1.1 version` with the intended version before retrying. Check the trusted publisher settings for a matching owner, repository and workflow filename.
+An untagged push to `main` only runs CI. Prerelease tags, tag deletions and GitHub Releases do not trigger publication. You can still create a GitHub Release for release notes.
+
+The final `verify-publication` job checks the exact version on the public registry. If only that check fails, run `npm view react-forminate-builder@0.1.2 version` with the intended version and retry only the failed job. Publishing the same version again is not possible. For authentication failures, check the trusted publisher settings for a matching owner, repository and workflow filename.
