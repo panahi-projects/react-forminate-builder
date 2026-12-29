@@ -8,6 +8,8 @@ import {
   Pencil, Plus, Redo2, RotateCcw, Save, Search, Settings2, SlidersHorizontal, Smartphone, Tablet, Undo2, Upload, X,
 } from 'lucide-react'
 import { useHistory, HistoryButton, DeletionToast, type Snapshot } from './history.js'
+import { I18nProvider, useI18n, type Locale, type Messages } from './i18n.js'
+import { editorFa } from './editorFa.js'
 import { Canvas } from './Canvas.js'
 import { catalog, makeField, toolFor, type CustomTool } from './catalog.js'
 import { FormRenderer, type FormRendererProps } from './FormRenderer.js'
@@ -17,6 +19,9 @@ import { columnsOf, createForm, duplicate, insert, isParent, offlineSchema, plac
 import { Button, DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger, IconButton, Input, Textarea } from './ui.js'
 
 export interface FormBuilderProps {
+  locale?: Locale
+  messages?: Messages
+  onLocaleChange?: (locale: Locale) => void
   value?: Schema
   defaultValue?: Schema
   defaultSelectedField?: string
@@ -54,6 +59,7 @@ function Logo() {
 function Preview({ schema, art, enabled, previewProps, showValues }: {
   schema: Schema; art?: ReactNode; enabled?: boolean; previewProps?: FormBuilderProps['previewProps']; showValues?: boolean
 }) {
+  const { t } = useI18n()
   const [submitted, setSubmitted] = useState(false)
   const [result, setResult] = useState('')
   const [error, setError] = useState(false)
@@ -77,22 +83,33 @@ function Preview({ schema, art, enabled, previewProps, showValues }: {
         setSubmitted(true)
       } catch { setError(true) }
     }} />
-    {submitted && <p className="fb-success" role="status"><Check />{previewProps?.onSubmit ? 'Submitted successfully.' : 'Form validated. No data was sent.'}</p>}
+    {submitted && <p className="fb-success" role="status"><Check />{t(previewProps?.onSubmit ? 'Submitted successfully.' : 'Form validated. No data was sent.')}</p>}
     {result && <details className="fb-result">
-      <summary>Submitted values <ChevronDown size={16} /></summary>
+      <summary>{t('Submitted values')}<ChevronDown size={16} /></summary>
       <pre dir="ltr">{result}</pre>
-      <small>Password and file fields are omitted.</small>
+      <small>{t('Password and file fields are omitted.')}</small>
     </details>}
-    {error && <p role="alert">Submission failed. Please try again.</p>}
+    {error && <p role="alert">{t('Submission failed. Please try again.')}</p>}
     <Button className="fb-reset" variant="ghost" size="sm" onClick={() => {
       setSubmitted(false); setError(false); setResult(''); setVersion(v => v + 1)
-    }}><RotateCcw /> Reset preview</Button>
+    }}><RotateCcw /> {t('Reset preview')}</Button>
   </>
 }
 
-export function FormBuilder({ value, defaultValue, onChange, onSave, onExport, defaultSelectedField, previewProps,
+export function FormBuilder(props: FormBuilderProps) {
+  const { locale = 'en', messages } = props
+  const overrides = useMemo(() => locale === 'fa' ? { ...editorFa, ...messages } : messages, [locale, messages])
+  return <I18nProvider locale={locale} messages={overrides}><Editor {...props} /></I18nProvider>
+}
+
+function Editor({ onLocaleChange, value, defaultValue, onChange, onSave, onExport, defaultSelectedField, previewProps,
   enablePreviewRequests, showPreviewValues, customTools = [], customTypes = [], headerArt, brand, className = '', saveStatus }: FormBuilderProps) {
-  const [internal, setInternal] = useState(defaultValue ?? createForm)
+  const { t, number, locale, dir } = useI18n()
+  function blankForm() {
+    const form = createForm()
+    return { ...form, title: t('Untitled form'), options: { ...form.options, submit: { text: t('Submit') } } }
+  }
+  const [internal, setInternal] = useState<Schema>(defaultValue ?? blankForm)
   const schema = value ?? internal
   const [id, setId] = useState<string | null>(defaultSelectedField ?? null)
   const [formTab, setFormTab] = useState(!id)
@@ -119,7 +136,7 @@ export function FormBuilder({ value, defaultValue, onChange, onSave, onExport, d
   const { edit, travel, canUndo, canRedo } = history
   const all = placements(schema)
   const selected = all.find(p => p.field.fieldId === id)
-  const groups = catalog(customTools)
+  const groups = catalog(customTools, t)
   const tools = groups.flatMap(g => g.tools)
   const registered = [...customTypes, ...customTools.map(t => t.type)]
   const issues = useMemo(() => validateSchema(schema, { customTypes: registered }), [schema, registered.join('|')])
@@ -131,7 +148,7 @@ export function FormBuilder({ value, defaultValue, onChange, onSave, onExport, d
 
   function announce(message: string) {
     clearTimeout(timer.current)
-    setNotice(message)
+    setNotice(t(message))
     timer.current = setTimeout(() => setNotice(''), 3500)
   }
 
@@ -208,7 +225,7 @@ export function FormBuilder({ value, defaultValue, onChange, onSave, onExport, d
 
   function switchMode(next: Mode) {
     if (next === mode) return
-    if (dirty) { setCodeError('Apply or discard your JSON edits first.'); return }
+    if (dirty) { setCodeError(t('Apply or discard your JSON edits first.')); return }
     if (next === 'Code') { setDraft(serialize(schema)); setCodeError('') }
     setMode(next)
     setDrawer(null)
@@ -254,42 +271,45 @@ export function FormBuilder({ value, defaultValue, onChange, onSave, onExport, d
 
   const match = (t: { type: string; name: string }) => (t.name + ' ' + t.type).toLowerCase().includes(query.trim().toLowerCase())
   const showArt = schema.title || schema.description ? headerArt : undefined
-  return <div ref={root} className={'fb-root ' + className} onKeyDown={shortcuts} onDragEnd={() => setDragging(undefined)}>
+  return <div lang={locale} dir={dir} ref={root} className={'fb-root ' + className} onKeyDown={shortcuts} onDragEnd={() => setDragging(undefined)}>
     <header className="fb-top">
       <div className="fb-identity">
-        {brand ?? <Logo />}<span className="fb-sep" />
-        {renaming ? <Input autoFocus aria-label="Form title" value={schema.title ?? ''} onFocus={e => e.currentTarget.select()}
+        {brand ?? <Logo />}
+        {onLocaleChange && <Button variant="ghost" size="xs" className="fb-locale" onClick={() => onLocaleChange(locale === 'fa' ? 'en' : 'fa')}>
+          {locale === 'fa' ? 'English' : 'فارسی'}
+        </Button>}<span className="fb-sep" />
+        {renaming ? <Input autoFocus aria-label={t('Form title')} value={schema.title ?? ''} onFocus={e => e.currentTarget.select()}
           onBlur={() => setRenaming(false)} onKeyDown={e => { if (e.key === 'Enter') setRenaming(false) }}
           onChange={e => edit({ ...schema, title: e.target.value }, undefined, 'form.title')} /> :
-          <Button className="fb-name" variant="ghost" disabled={dirty} title="Rename form" onClick={() => setRenaming(true)}>
-            <span>{schema.title || 'Untitled form'}</span><Pencil />
+          <Button className="fb-name" variant="ghost" disabled={dirty} title={t('Rename form')} onClick={() => setRenaming(true)}>
+            <span>{schema.title || t('Untitled form')}</span><Pencil />
           </Button>}
-        {saveStatus && <span className="fb-saved" title={saveStatus}><CloudCheck size={17} />{saveStatus}</span>}
+        {saveStatus && <span className="fb-saved" title={t(saveStatus)}><CloudCheck size={17} />{t(saveStatus)}</span>}
       </div>
-      <nav className="fb-tabs" aria-label="Editor mode">
+      <nav className="fb-tabs" aria-label={t('Editor mode')}>
         {(Object.keys(modes) as Mode[]).map(name => {
           const Icon = modes[name]
-          return <Button key={name} variant="ghost" aria-pressed={name === mode} onClick={() => switchMode(name)}><Icon />{name}</Button>
+          return <Button key={name} variant="ghost" aria-pressed={name === mode} onClick={() => switchMode(name)}><Icon />{t(name)}</Button>
         })}
       </nav>
       <div className="fb-buttons">
-        <IconButton title="Undo" disabled={!canUndo || dirty} onClick={() => travel(false)}><Undo2 /></IconButton>
-        <IconButton title="Redo" disabled={!canRedo || dirty} onClick={() => travel(true)}><Redo2 /></IconButton>
+        <IconButton title={t('Undo')} disabled={!canUndo || dirty} onClick={() => travel(false)}><Undo2 /></IconButton>
+        <IconButton title={t('Redo')} disabled={!canRedo || dirty} onClick={() => travel(true)}><Redo2 /></IconButton>
         <HistoryButton history={history} disabled={dirty} />
         <span className="fb-sep" />
-        {onSave && <Button variant="outline" aria-label="Save" disabled={dirty || saving || !!errors.length} onClick={save}><Save /><span>{saving ? 'Saving…' : 'Save'}</span></Button>}
+        {onSave && <Button variant="outline" aria-label={t('Save')} disabled={dirty || saving || !!errors.length} onClick={save}><Save /><span>{t(saving ? 'Saving…' : 'Save')}</span></Button>}
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
-            <Button className="fb-export" disabled={dirty}><Download /> Export <ChevronDown size={14} /></Button>
+            <Button className="fb-export" disabled={dirty}><Download /> {t('Export')}<ChevronDown size={14} /></Button>
           </DropdownMenuTrigger>
           <DropdownMenuContent>
-            <DropdownMenuItem disabled={!!errors.length} onSelect={exportFile}><FileJson />Download JSON</DropdownMenuItem>
-            <DropdownMenuItem onSelect={() => copyJson(serialize(schema))}><Copy />Copy JSON</DropdownMenuItem>
-            <DropdownMenuItem onSelect={() => file.current?.click()}><Upload />Import JSON</DropdownMenuItem>
-            <DropdownMenuItem onSelect={() => reset.current?.showModal()}><FilePlus2 />New form</DropdownMenuItem>
+            <DropdownMenuItem disabled={!!errors.length} onSelect={exportFile}><FileJson />{t('Download JSON')}</DropdownMenuItem>
+            <DropdownMenuItem onSelect={() => copyJson(serialize(schema))}><Copy />{t('Copy JSON')}</DropdownMenuItem>
+            <DropdownMenuItem onSelect={() => file.current?.click()}><Upload />{t('Import JSON')}</DropdownMenuItem>
+            <DropdownMenuItem onSelect={() => reset.current?.showModal()}><FilePlus2 />{t('New form')}</DropdownMenuItem>
           </DropdownMenuContent>
         </DropdownMenu>
-        <input hidden ref={file} type="file" accept=".json,application/json" aria-label="Import JSON" onChange={async e => {
+        <input hidden ref={file} type="file" accept=".json,application/json" aria-label={t('Import JSON')} onChange={async e => {
           const source = e.target.files?.[0]
           e.target.value = ''
           if (!source) return
@@ -299,12 +319,12 @@ export function FormBuilder({ value, defaultValue, onChange, onSave, onExport, d
       </div>
     </header>
     <div className="fb-work" data-left={build && left} data-right={build && right} data-drawer={drawer}>
-      {build && <aside className="fb-left" aria-label="Toolbox">
-        <div className="fb-panel-head"><h2>Toolbox</h2>
-          <IconButton title="Hide toolbox" onClick={() => panel('left', false)}><PanelLeftClose /></IconButton>
+      {build && <aside className="fb-left" aria-label={t('Toolbox')}>
+        <div className="fb-panel-head"><h2>{t('Toolbox')}</h2>
+          <IconButton title={t('Hide toolbox')} onClick={() => panel('left', false)}><PanelLeftClose /></IconButton>
         </div>
         <div className="fb-search"><Search size={16} />
-          <Input type="search" ref={search} aria-label="Search fields" placeholder="Search fields" value={query} onChange={e => setQuery(e.target.value)} />
+          <Input type="search" ref={search} aria-label={t('Search fields')} placeholder={t('Search fields')} value={query} onChange={e => setQuery(e.target.value)} />
           {!query && <kbd>/</kbd>}
         </div>
         <div className="fb-library">
@@ -317,80 +337,80 @@ export function FormBuilder({ value, defaultValue, onChange, onSave, onExport, d
                   onClick={() => add(type)}><Icon />{name}</button>)}</div>
             </details> : null
           })}
-          {!tools.some(match) && <p>No matching fields.</p>}
+          {!tools.some(match) && <p>{t('No matching fields.')}</p>}
         </div>
       </aside>}
       <div className="fb-stage" data-mode={mode}>
         {build && <>
-          <IconButton title="Show toolbox" className="fb-show-left" onClick={() => panel('left', true)}><PanelLeftOpen /></IconButton>
-          <IconButton title="Show properties" className="fb-show-right" onClick={() => panel('right', true)}><PanelRightOpen /></IconButton>
+          <IconButton title={t('Show toolbox')} className="fb-show-left" onClick={() => panel('left', true)}><PanelLeftOpen /></IconButton>
+          <IconButton title={t('Show properties')} className="fb-show-right" onClick={() => panel('right', true)}><PanelRightOpen /></IconButton>
         </>}
         {mode !== 'Code' && <div className="fb-stage-tools">
           <div className="fb-float">
             {(Object.keys(devices) as (keyof typeof devices)[]).map(name => {
               const Icon = devices[name]
-              return <IconButton key={name} title={name} aria-pressed={device === name} onClick={() => setDevice(name)}><Icon /></IconButton>
+              return <IconButton key={name} title={t(name)} aria-pressed={device === name} onClick={() => setDevice(name)}><Icon /></IconButton>
             })}
             <span className="fb-sep" />
-            <IconButton title="Zoom out" disabled={zoom <= 50} onClick={() => setZoom(zoom - 10)}><Minus /></IconButton>
-            <button type="button" title="Reset zoom" onClick={() => setZoom(100)}>{zoom}%</button>
-            <IconButton title="Zoom in" disabled={zoom >= 150} onClick={() => setZoom(zoom + 10)}><Plus /></IconButton>
+            <IconButton title={t('Zoom out')} disabled={zoom <= 50} onClick={() => setZoom(zoom - 10)}><Minus /></IconButton>
+            <button type="button" title={t('Reset zoom')} onClick={() => setZoom(100)}>{number(zoom)}%</button>
+            <IconButton title={t('Zoom in')} disabled={zoom >= 150} onClick={() => setZoom(zoom + 10)}><Plus /></IconButton>
             {build && <><span className="fb-sep" />
-              <IconButton title={'Grid guides (' + columnsOf(schema) + ' columns)'} aria-pressed={guides} onClick={() => setGuides(!guides)}><Grid3X3 /></IconButton>
+              <IconButton title={t('Grid guides ({count} columns)', { count: columnsOf(schema) })} aria-pressed={guides} onClick={() => setGuides(!guides)}><Grid3X3 /></IconButton>
             </>}
           </div>
         </div>}
         {mode === 'Code' ? <div className="fb-code">
-          <div className="fb-line"><h2>Form JSON</h2><IconButton title="Copy JSON" onClick={() => copyJson(draft)}><Copy /></IconButton></div>
-          <Textarea dir="ltr" spellCheck={false} aria-label="Form JSON" value={draft} onChange={e => { setDraft(e.target.value); setCodeError('') }} />
+          <div className="fb-line"><h2>{t('Form JSON')}</h2><IconButton title={t('Copy JSON')} onClick={() => copyJson(draft)}><Copy /></IconButton></div>
+          <Textarea dir="ltr" spellCheck={false} aria-label={t('Form JSON')} value={draft} onChange={e => { setDraft(e.target.value); setCodeError('') }} />
           {codeError && <p role="alert">{codeError}</p>}
           {!dirty && issues.map(i => <p role="status" key={i.path + i.message}>{i.path} – {i.message}</p>)}
           <div className="fb-actions">
-            <Button variant="outline" disabled={!dirty} onClick={() => { setDraft(serialize(schema)); setCodeError('') }}>Discard edits</Button>
+            <Button variant="outline" disabled={!dirty} onClick={() => { setDraft(serialize(schema)); setCodeError('') }}>{t('Discard edits')}</Button>
             <Button onClick={() => {
               try {
                 const next = readSchema(draft, registered)
                 edit(next, null, undefined, 'Applied JSON'); setMode('Build'); setCodeError(''); announce('Schema applied')
-              } catch (e) { setCodeError(e instanceof Error ? e.message : 'Invalid JSON') }
-            }}>Apply JSON</Button>
+              } catch (e) { setCodeError(e instanceof SyntaxError ? t('Invalid JSON') : t(String(e))) }
+            }}>{t('Apply JSON')}</Button>
           </div>
         </div> : <div className="fb-scroll" onClick={e => { if (e.target === e.currentTarget && build) { setFormTab(true); setId(null) } }}
           onDragOver={e => { if (dragging) e.preventDefault() }} onDrop={e => { e.preventDefault(); if (dragging) drop({ parent: null, index: schema.fields.length }) }}>
-          {errors.length > 0 && <button className="fb-warning" type="button" onClick={() => switchMode('Code')}>{errors[0].path} – {errors[0].message} Edit JSON</button>}
-          {!build && hasRequests && !enablePreviewRequests && <p className="fb-warning">API requests are disabled in this preview.</p>}
+          {errors.length > 0 && <button className="fb-warning" type="button" onClick={() => switchMode('Code')}>{errors[0].path} – {errors[0].message} {t('Edit JSON')}</button>}
+          {!build && hasRequests && !enablePreviewRequests && <p className="fb-warning">{t('API requests are disabled in this preview.')}</p>}
           <div className="fb-sheet" data-device={device} style={{ zoom: zoom / 100 }}>
             {build ? <Canvas schema={schema} art={showArt} selected={formTab ? undefined : selected} select={select}
-              drag={(e, id) => drag(e, { id })} drop={drop} dragging={!!dragging} resizeField={edit} duplicate={copy} erase={erase}
+              drag={(e, id) => drag(e, { id })} drop={drop} dragging={dragging} tools={tools} add={add} resizeField={edit} duplicate={copy} erase={erase}
               row={n => add('container', { parent: null, index: schema.fields.length }, n)} chooseTool={focusToolbox} guides={guides} /> :
-              errors.length ? <p>Correct the schema before previewing it.</p> :
+              errors.length ? <p>{t('Correct the schema before previewing it.')}</p> :
               <Preview key={schema.formId} schema={schema} art={showArt} enabled={enablePreviewRequests} previewProps={previewProps} showValues={showPreviewValues} />}
           </div>
         </div>}
       </div>
-      {build && <aside className="fb-right" aria-label="Properties">
-        <div className="fb-panel-head"><h2>Properties</h2>
-          <IconButton title="Hide properties" onClick={() => panel('right', false)}><PanelRightClose /></IconButton>
+      {build && <aside className="fb-right" aria-label={t('Properties')}>
+        <div className="fb-panel-head"><h2>{t('Properties')}</h2>
+          <IconButton title={t('Hide properties')} onClick={() => panel('right', false)}><PanelRightClose /></IconButton>
         </div>
         <div className="fb-tabs">
           <Button variant="ghost" aria-pressed={!formTab && !!selected} disabled={!all.length} onClick={() => {
             if (!selected) setId(all[0]?.field.fieldId); setFormTab(false)
-          }}><SlidersHorizontal />Field</Button>
-          <Button variant="ghost" aria-pressed={formTab || !selected} onClick={() => setFormTab(true)}><Settings2 />Form</Button>
+          }}><SlidersHorizontal />{t('Field')}</Button>
+          <Button variant="ghost" aria-pressed={formTab || !selected} onClick={() => setFormTab(true)}><Settings2 />{t('Form')}</Button>
         </div>
         <div className="fb-inspect" key={formTab ? 'form' : 'field-' + id}>
           <Inspector schema={schema} selected={formTab ? undefined : selected} tools={tools} edit={edit} move={move}
             copy={copy} erase={erase} code={() => switchMode('Code')} />
         </div>
       </aside>}
-      {drawer && <button type="button" className="fb-backdrop" aria-label="Close panel" onClick={() => setDrawer(null)} />}
+      {drawer && <button type="button" className="fb-backdrop" aria-label={t('Close panel')} onClick={() => setDrawer(null)} />}
     </div>
     <DeletionToast history={history} disabled={dirty} />
     <div className="fb-toast" role="status">{notice}</div>
     <dialog ref={reset} className="fb-dialog">
-      <div className="fb-line"><h2>Start a new form?</h2><IconButton title="Close" onClick={() => reset.current?.close()}><X /></IconButton></div>
-      <p>The current form will be replaced. You can undo this change.</p>
-      <div className="fb-actions"><Button variant="outline" onClick={() => reset.current?.close()}>Cancel</Button>
-        <Button onClick={() => { edit(createForm(), null, undefined, 'New form'); reset.current?.close(); setMode('Build') }}>New form</Button></div>
+      <div className="fb-line"><h2>{t('Start a new form?')}</h2><IconButton title={t('Close')} onClick={() => reset.current?.close()}><X /></IconButton></div>
+      <p>{t('The current form will be replaced. You can undo this change.')}</p>
+      <div className="fb-actions"><Button variant="outline" onClick={() => reset.current?.close()}>{t('Cancel')}</Button>
+        <Button onClick={() => { edit(blankForm(), null, undefined, 'New form'); reset.current?.close(); setMode('Build') }}>{t('New form')}</Button></div>
     </dialog>
   </div>
 }

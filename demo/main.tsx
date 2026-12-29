@@ -6,6 +6,7 @@ import 'react-forminate/styles.css'
 import '../src/styles.css'
 import '../src/history.css'
 import '../src/i18n.css'
+import '../src/canvas.css'
 
 const example: Schema = {
   ...createForm(),
