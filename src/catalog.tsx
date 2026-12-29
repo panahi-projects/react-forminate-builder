@@ -4,11 +4,14 @@ import {
   Group, Columns2, Text, MoveVertical, Puzzle, type LucideIcon,
 } from 'lucide-react'
 import type { Field, Patch } from './schema.js'
+import type { ReactNode } from 'react'
+import type { Translate } from './i18n.js'
 
 export interface CustomTool {
   type: string
   name: string
   icon?: LucideIcon
+  designPreview?: ReactNode
   defaults?: Patch
 }
 
@@ -48,8 +51,23 @@ export const groups: { name: string; tools: Tool[] }[] = [
   ] },
 ]
 
-export function catalog(custom: CustomTool[]) {
-  return custom.length ? [...groups, { name: 'Custom', tools: custom.map(t => ({ ...t, icon: t.icon ?? Puzzle })) }] : groups
+export function catalog(custom: CustomTool[], t?: Translate) {
+  const localized = t ? groups.map(group => ({
+    name: t(group.name),
+    tools: group.tools.map(tool => {
+      const defaults = { ...tool.defaults }
+      for (const key of ['placeholder', 'description', 'text', 'content']) {
+        if (typeof defaults[key] === 'string') defaults[key] = t(defaults[key])
+      }
+      if (defaults.options === options) {
+        defaults.options = options.map((_, i) => t('Option {number}', { number: i + 1 }))
+      }
+      return { ...tool, name: t(tool.name), defaults }
+    }),
+  })) : groups
+  if (!custom.length) return localized
+  const tools = custom.map(tool => ({ ...tool, icon: tool.icon ?? Puzzle }))
+  return [...localized, { name: t ? t('Custom') : 'Custom', tools }]
 }
 
 export function toolFor(type: string, tools: Tool[]): Tool {

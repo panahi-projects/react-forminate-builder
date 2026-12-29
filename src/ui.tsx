@@ -7,6 +7,7 @@ import { Slot } from '@radix-ui/react-slot'
 import * as SwitchPrimitive from '@radix-ui/react-switch'
 import * as DropdownMenuPrimitive from '@radix-ui/react-dropdown-menu'
 import { ChevronDown } from 'lucide-react'
+import { useI18n } from './i18n.js'
 
 const buttonVariants = cva('fb-button', {
   variants: {
@@ -41,11 +42,15 @@ export function Switch({ className, ...props }: ComponentProps<typeof SwitchPrim
   </SwitchPrimitive.Root>
 }
 
-export const DropdownMenu = DropdownMenuPrimitive.Root
+export function DropdownMenu(props: ComponentProps<typeof DropdownMenuPrimitive.Root>) {
+  const { dir } = useI18n()
+  return <DropdownMenuPrimitive.Root dir={dir} {...props} />
+}
 export const DropdownMenuTrigger = DropdownMenuPrimitive.Trigger
 export function DropdownMenuContent({ className, sideOffset = 6, ...props }: ComponentProps<typeof DropdownMenuPrimitive.Content>) {
+  const { locale } = useI18n()
   return <DropdownMenuPrimitive.Portal>
-    <DropdownMenuPrimitive.Content data-slot="dropdown-menu-content" sideOffset={sideOffset} align="end"
+    <DropdownMenuPrimitive.Content lang={locale} data-slot="dropdown-menu-content" sideOffset={sideOffset} align="end"
       className={cn('fb-menu', className)} {...props} />
   </DropdownMenuPrimitive.Portal>
 }
@@ -63,8 +68,9 @@ export function Select({ className, children, ...props }: ComponentProps<'select
 export function Section({ title, children, open, count }: {
   title: string; children: ReactNode; open?: boolean; count?: number
 }) {
+  const { t, number } = useI18n()
   return <details className="fb-section" open={open}>
-    <summary>{title}{!!count && <span className="fb-badge">{count}</span>}<ChevronDown size={16} /></summary>
+    <summary>{t(title)}{!!count && <span className="fb-badge">{number(count)}</span>}<ChevronDown size={16} /></summary>
     <div className="fb-stack">{children}</div>
   </details>
 }

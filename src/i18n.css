@@ -1,0 +1,16 @@
+:where(.fb-root,.fb-menu,.fb-renderer):lang(fa) {
+  font-family: var(--fb-font-fa, Vazirmatn, Tahoma, sans-serif);
+  line-height: 1.65;
+  letter-spacing: normal;
+}
+.fb-renderer:lang(fa) { --rf-font: var(--fb-font-fa, Vazirmatn, Tahoma, sans-serif) }
+.fb-root:lang(fa) :is(.fb-heading h2,h2,.fb-library summary,.fb-section summary,.fb-tool) { letter-spacing: normal }
+.fb-root:lang(fa) .fb-tool { line-height: 1.45; padding-inline: 4px }
+.fb-root:lang(fa) .fb-logo { font-family: var(--fb-font); direction: ltr }
+.fb-root:dir(rtl) :is(.lucide-panel-left-open,.lucide-panel-left-close,.lucide-panel-right-open,.lucide-panel-right-close,.lucide-undo-2,.lucide-redo-2) { transform: scaleX(-1) }
+.fb-root:dir(rtl) details:not([open]) > summary svg { transform: rotate(90deg) }
+.fb-root:dir(rtl) .fb-type select { text-align: start }
+.fb-root:dir(rtl) :is(.fb-result pre,.fb-code textarea) { text-align: left }
+.fb-renderer:dir(rtl) .form-select { background-position: left .75rem center; padding-inline: .75rem 2rem }
+.fb-renderer:dir(rtl) .form-checkbox-radio { margin-inline: 0 .5rem }
+.fb-renderer:dir(rtl) :is(input[type=email],input[type=url],input[type=tel]) { direction: ltr }
