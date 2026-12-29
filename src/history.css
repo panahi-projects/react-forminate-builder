@@ -11,3 +11,33 @@
 .fb-history-description bdi { display: block; color: var(--fb-muted); font-size: 12px; font-weight: 400; overflow: hidden; white-space: nowrap; text-overflow: ellipsis }
 .fb-history .fb-menu-item[aria-current=true] { color: var(--fb-hover); background: var(--fb-lilac) }
 .fb-history .fb-menu-item[data-future=true] { color: var(--fb-muted) }
+.fb-deletion-toast {
+  position: absolute;
+  z-index: 7;
+  inset-block-end: 20px;
+  max-width: calc(100% - 24px);
+  align-self: center;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 8px 10px 14px;
+  background: var(--fb-ink);
+  color: var(--fb-white);
+  font-size: 13px;
+  border-radius: 12px;
+  box-shadow: var(--fb-shadow);
+}
+.fb-toast:not(:empty) + .fb-deletion-toast { inset-block-end: 80px }
+.fb-deletion-toast [role=timer] {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  border: 2px solid var(--fb-accent);
+  border-radius: 50%;
+  font-variant-numeric: tabular-nums;
+}
+.fb-deletion-toast [role=status] { overflow: hidden; text-overflow: ellipsis; white-space: nowrap }
+.fb-deletion-toast .fb-icon { color: var(--fb-line) }
+.fb-deletion-toast .fb-icon:hover { color: var(--fb-ink) }
