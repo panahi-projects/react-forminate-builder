@@ -1,0 +1,13 @@
+.fb-history {
+  width: min(292px, calc(100vw - 24px));
+  max-height: min(420px, var(--radix-dropdown-menu-content-available-height));
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+}
+.fb-history-head { padding: 8px 10px 12px; font-weight: 620; border-block-end: 1px solid var(--fb-line) }
+.fb-history-index { min-width: 22px; color: var(--fb-muted); font-size: 12px; font-variant-numeric: tabular-nums }
+.fb-history-description { flex: 1; min-width: 0; font-weight: 520 }
+.fb-history-description bdi { display: block; color: var(--fb-muted); font-size: 12px; font-weight: 400; overflow: hidden; white-space: nowrap; text-overflow: ellipsis }
+.fb-history .fb-menu-item[aria-current=true] { color: var(--fb-hover); background: var(--fb-lilac) }
+.fb-history .fb-menu-item[data-future=true] { color: var(--fb-muted) }
