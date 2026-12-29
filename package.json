@@ -10,7 +10,8 @@
   "type": "module",
   "files": [
     "dist",
-    "THIRD-PARTY-NOTICES.md"
+    "THIRD-PARTY-NOTICES.md",
+    "docs"
   ],
   "sideEffects": [
     "**/*.css"

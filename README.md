@@ -2,6 +2,8 @@
 
 An embeddable React and Next.js editor for [React Forminate](https://react-forminate.netlify.app/). It uses the native schema for editing, preview, export, and rendering. The interface uses locally adapted shadcn/ui components and scoped CSS. Host applications do not need Tailwind or a shadcn CLI setup.
 
+[Integration examples](docs/integration.md) · [Publishing to npm](docs/publishing.md) · [GitHub Actions](https://github.com/panahi-projects/react-forminate-builder/actions)
+
 ## Try it locally
 
 Use Node 22.12 or newer for development.
@@ -11,16 +13,20 @@ npm ci
 npm run dev
 ```
 
-The demo keeps the current schema in this browser's local storage. The library leaves storage to the host app. The paper plane is an example of a host-provided header illustration. It stays outside the JSON.
+The demo keeps drafts and saved versions in local storage. Open the gallery beside Undo to switch documents or try the API-loaded feedback example with a custom rating field. The فارسی switch enables the Persian editor. The library leaves storage to the host app. The paper plane is an example of a host-provided header illustration. It stays outside the JSON.
 
-- Click or drag a toolbox item to add it. Select a field to edit it. Drag the field or the grip to move it. Use the side handles to resize.
+- Click or drag a toolbox item to add it. Select a field to edit it. Drag the field or the grip to move it. Drop near a side to share a row. The ghost shows the new width, using the remaining columns or splitting a full field. Drop near the top or bottom to reorder vertically. Use the side handles to resize. A branch icon marks conditional fields.
 - **Add row** creates a container. Choose a column count, then drag fields inside or use **Add field**. Select the row name to adjust the column count and gap.
 - **Properties → Form** controls the overall grid, flex or block layout, submission, and behavior. **Field → Layout** controls column span, row span, and position.
 - **Preview** runs the actual form. Submit valid sample data to see the JSON values in the demo. The demo omits password and file fields from that display. It does not store submissions.
 - **Code** edits the native JSON. **Export** downloads, copies, imports, or starts a new form. Review imported JSON before applying it.
-- While focus is in the editor, use `/` to search, `Ctrl/Cmd+Z` to undo, and `Ctrl/Cmd+Shift+Z` to redo. On a selected field, use `Alt+↑/↓` to move, `Ctrl/Cmd+D` to duplicate, or Delete to remove. The resize handles support arrow keys.
+- While focus is in the editor, use `/` to search, `Ctrl/Cmd+Z` to undo, and `Ctrl+Y` or `Ctrl/Cmd+Shift+Z` to redo. History lets you jump through the last 30 changes. A deletion toast gives you eight seconds to restore a field. On a selected field, use `Alt+↑/↓` to move, `Ctrl/Cmd+D` to duplicate, or Delete to remove. The resize handles support arrow keys.
 
-## Install the local package
+## Install
+
+After publication, install with `npm install react-forminate-builder react-forminate@^1.3.1`. For local testing, use the archive below.
+
+### Install the local package
 
 Run `npm pack` in this repository. In a React 18+ or Next.js project, install the resulting archive and the compatible peer dependency.
 
@@ -143,10 +149,15 @@ export function configure(schema: Schema): Schema {
 
 Register custom components and validators in the host using the same `react-forminate` peer instance. Pass `customTools={[{ type: "rating", name: "Rating", defaults: { meta: { max: 5 } } }]}` to add a tool. Use `customTypes` for additional registered names, including custom validators. The editor accepts JSON-compatible definitions only. `readSchema(json, customTypes)` checks the native schema before loading it.
 
+Use `registerBuilderField(tool, component)` to register a runtime component and return a toolbox entry. The [integration guide](docs/integration.md) shows how to load a form from an API, connect the gallery and register custom fields.
+
 ### Additional builder props
 
 | Prop | Behavior |
 | --- | --- |
+| `gallery` | Optional saved and draft forms, each supplied inline or through a loader |
+| `loadForm`, `loadKey` | Load a document asynchronously and switch by key |
+| `locale`, `messages`, `onLocaleChange` | English or Persian UI, custom translations and optional language switch |
 | `onExport` | Receives the schema when Download JSON runs |
 | `defaultSelectedField` | Opens the inspector on the given field ID |
 | `brand`, `headerArt` | Replace the editor logo or supply a decorative form heading |
