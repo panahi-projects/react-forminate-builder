@@ -9,6 +9,7 @@ import {
 } from 'lucide-react'
 import { useHistory, HistoryButton, DeletionToast, type Snapshot } from './history.js'
 import { I18nProvider, useI18n, type Locale, type Messages } from './i18n.js'
+import { FormSource, Gallery, type FormLoader, type GalleryForm } from './documents.js'
 import { editorFa } from './editorFa.js'
 import { Canvas } from './Canvas.js'
 import { catalog, makeField, toolFor, type CustomTool } from './catalog.js'
@@ -24,6 +25,9 @@ export interface FormBuilderProps {
   onLocaleChange?: (locale: Locale) => void
   value?: Schema
   defaultValue?: Schema
+  loadForm?: FormLoader
+  loadKey?: string
+  gallery?: readonly GalleryForm[]
   defaultSelectedField?: string
   onChange?: (schema: Schema) => void
   onSave?: (schema: Schema) => void | Promise<void>
@@ -99,10 +103,16 @@ function Preview({ schema, art, enabled, previewProps, showValues }: {
 export function FormBuilder(props: FormBuilderProps) {
   const { locale = 'en', messages } = props
   const overrides = useMemo(() => locale === 'fa' ? { ...editorFa, ...messages } : messages, [locale, messages])
-  return <I18nProvider locale={locale} messages={overrides}><Editor {...props} /></I18nProvider>
+  const types = [...(props.customTypes ?? []), ...(props.customTools ?? []).map(tool => tool.type)]
+  return <I18nProvider locale={locale} messages={overrides}>
+    {props.loadForm ?
+      <FormSource key={props.loadKey} load={props.loadForm} types={types} onLoad={props.onChange}>
+        {schema => <Editor {...props} defaultValue={schema} />}
+      </FormSource> : <Editor {...props} />}
+  </I18nProvider>
 }
 
-function Editor({ onLocaleChange, value, defaultValue, onChange, onSave, onExport, defaultSelectedField, previewProps,
+function Editor({ gallery, onLocaleChange, value, defaultValue, onChange, onSave, onExport, defaultSelectedField, previewProps,
   enablePreviewRequests, showPreviewValues, customTools = [], customTypes = [], headerArt, brand, className = '', saveStatus }: FormBuilderProps) {
   const { t, number, locale, dir } = useI18n()
   function blankForm() {
@@ -157,6 +167,16 @@ function Editor({ onLocaleChange, value, defaultValue, onChange, onSave, onExpor
     if (focus !== id) { setId(focus); setFormTab(!focus) }
     onChange?.(next)
     if (mode === 'Code') setDraft(serialize(next))
+  }
+
+  function openDocument(next: Schema) {
+    history.reset()
+    setDrawer(null)
+    setFormTab(true)
+    setMode('Build')
+    setQuery('')
+    setNotice('')
+    publish({ schema: next, id: null })
   }
 
   function panel(side: 'left' | 'right', show: boolean) {
@@ -293,6 +313,7 @@ function Editor({ onLocaleChange, value, defaultValue, onChange, onSave, onExpor
         })}
       </nav>
       <div className="fb-buttons">
+        {gallery && <Gallery forms={gallery} types={registered} disabled={dirty || saving} onOpen={openDocument} />}
         <IconButton title={t('Undo')} disabled={!canUndo || dirty} onClick={() => travel(false)}><Undo2 /></IconButton>
         <IconButton title={t('Redo')} disabled={!canRedo || dirty} onClick={() => travel(true)}><Redo2 /></IconButton>
         <HistoryButton history={history} disabled={dirty} />
