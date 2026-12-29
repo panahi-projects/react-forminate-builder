@@ -7,12 +7,13 @@ import {
   Minus, Monitor, PanelsTopLeft, PanelLeftClose, PanelLeftOpen, PanelRightClose, PanelRightOpen,
   Pencil, Plus, Redo2, RotateCcw, Save, Search, Settings2, SlidersHorizontal, Smartphone, Tablet, Undo2, Upload, X,
 } from 'lucide-react'
+import { useHistory, HistoryButton, DeletionToast, type Snapshot } from './history.js'
 import { Canvas } from './Canvas.js'
 import { catalog, makeField, toolFor, type CustomTool } from './catalog.js'
 import { FormRenderer, type FormRendererProps } from './FormRenderer.js'
 import { Inspector } from './Inspector.js'
 import { columnsOf, createForm, duplicate, insert, isParent, offlineSchema, placements, readSchema,
-  remove, uniqueId, type Destination, type Field, type Schema } from './schema.js'
+  uniqueId, type Destination, type Field, type Schema } from './schema.js'
 import { Button, DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger, IconButton, Input, Textarea } from './ui.js'
 
 export interface FormBuilderProps {
@@ -34,7 +35,6 @@ export interface FormBuilderProps {
 }
 
 type Mode = 'Build' | 'Preview' | 'Code'
-type Snapshot = { schema: Schema; id: string | null }
 type DragSource = { type: string } | { id: string }
 const modes = { Build: PanelsTopLeft, Preview: Eye, Code: CodeXml }
 const devices = { Desktop: Monitor, Tablet, Mobile: Smartphone }
@@ -115,8 +115,8 @@ export function FormBuilder({ value, defaultValue, onChange, onSave, onExport, d
   const file = useRef<HTMLInputElement>(null)
   const reset = useRef<HTMLDialogElement>(null)
   const timer = useRef<ReturnType<typeof setTimeout>>(undefined)
-  const history = useRef<{ past: Snapshot[]; future: Snapshot[]; group?: string; at: number }>({ past: [], future: [], at: 0 })
-  const { past, future } = history.current
+  const history = useHistory(schema, id, publish)
+  const { edit, travel, canUndo, canRedo } = history
   const all = placements(schema)
   const selected = all.find(p => p.field.fieldId === id)
   const groups = catalog(customTools)
@@ -140,27 +140,6 @@ export function FormBuilder({ value, defaultValue, onChange, onSave, onExport, d
     if (focus !== id) { setId(focus); setFormTab(!focus) }
     onChange?.(next)
     if (mode === 'Code') setDraft(serialize(next))
-  }
-
-  function edit(next: Schema, focus = id, group?: string) {
-    if (schema === next) return
-    const now = Date.now()
-    if (!group || history.current.group !== group || now - history.current.at > 700) {
-      past.push({ schema, id })
-      if (past.length > 100) past.shift()
-    }
-    history.current.group = group
-    history.current.at = now
-    future.length = 0
-    publish({ schema: next, id: focus })
-  }
-
-  function travel(redo: boolean) {
-    const snapshot = (redo ? future : past).pop()
-    if (!snapshot) return
-    history.current.group = undefined
-    ;(redo ? past : future).push({ schema, id })
-    publish(snapshot)
   }
 
   function panel(side: 'left' | 'right', show: boolean) {
@@ -217,15 +196,14 @@ export function FormBuilder({ value, defaultValue, onChange, onSave, onExport, d
   function erase() {
     if (!selected) return
     const key = all.find(p => p.parent === selected.parent && p.index === selected.index + 1)?.field.fieldId ?? selected.parent
-    edit(remove(schema, selected.field.fieldId), key)
-    announce('Field removed. Undo to restore it.')
+    history.erase(selected, key)
     requestAnimationFrame(() => root.current?.querySelector<HTMLButtonElement>('.fb-cell[data-selected="true"] > button, .fb-add-row')?.focus())
   }
 
   function copy() {
     if (!selected) return
     const next = duplicate(schema, selected)
-    edit(next.schema, next.id)
+    edit(next.schema, next.id, undefined, 'Duplicated field')
   }
 
   function switchMode(next: Mode) {
@@ -262,9 +240,9 @@ export function FormBuilder({ value, defaultValue, onChange, onSave, onExport, d
 
   function shortcuts(e: KeyboardEvent) {
     if (e.key === 'Escape') { setDrawer(null); setRenaming(false); return }
+    if (history.shortcut(e, dirty)) return
     if ((e.target as HTMLElement).closest('input,textarea,select,dialog,[role=menu], [contenteditable=true]')) return
     const mod = e.metaKey || e.ctrlKey
-    if (mod && e.key.toLowerCase() === 'z' && !dirty) { e.preventDefault(); travel(e.shiftKey); return }
     if (!build) return
     if (e.key === '/') { e.preventDefault(); focusToolbox() }
     if (selected && !formTab) {
@@ -295,8 +273,9 @@ export function FormBuilder({ value, defaultValue, onChange, onSave, onExport, d
         })}
       </nav>
       <div className="fb-buttons">
-        <IconButton title="Undo" disabled={!past.length || dirty} onClick={() => travel(false)}><Undo2 /></IconButton>
-        <IconButton title="Redo" disabled={!future.length || dirty} onClick={() => travel(true)}><Redo2 /></IconButton>
+        <IconButton title="Undo" disabled={!canUndo || dirty} onClick={() => travel(false)}><Undo2 /></IconButton>
+        <IconButton title="Redo" disabled={!canRedo || dirty} onClick={() => travel(true)}><Redo2 /></IconButton>
+        <HistoryButton history={history} disabled={dirty} />
         <span className="fb-sep" />
         {onSave && <Button variant="outline" aria-label="Save" disabled={dirty || saving || !!errors.length} onClick={save}><Save /><span>{saving ? 'Saving…' : 'Save'}</span></Button>}
         <DropdownMenu>
@@ -371,7 +350,7 @@ export function FormBuilder({ value, defaultValue, onChange, onSave, onExport, d
             <Button onClick={() => {
               try {
                 const next = readSchema(draft, registered)
-                edit(next, null); setMode('Build'); setCodeError(''); announce('Schema applied')
+                edit(next, null, undefined, 'Applied JSON'); setMode('Build'); setCodeError(''); announce('Schema applied')
               } catch (e) { setCodeError(e instanceof Error ? e.message : 'Invalid JSON') }
             }}>Apply JSON</Button>
           </div>
@@ -405,12 +384,13 @@ export function FormBuilder({ value, defaultValue, onChange, onSave, onExport, d
       </aside>}
       {drawer && <button type="button" className="fb-backdrop" aria-label="Close panel" onClick={() => setDrawer(null)} />}
     </div>
+    <DeletionToast history={history} disabled={dirty} />
     <div className="fb-toast" role="status">{notice}</div>
     <dialog ref={reset} className="fb-dialog">
       <div className="fb-line"><h2>Start a new form?</h2><IconButton title="Close" onClick={() => reset.current?.close()}><X /></IconButton></div>
       <p>The current form will be replaced. You can undo this change.</p>
       <div className="fb-actions"><Button variant="outline" onClick={() => reset.current?.close()}>Cancel</Button>
-        <Button onClick={() => { edit(createForm(), null); reset.current?.close(); setMode('Build') }}>New form</Button></div>
+        <Button onClick={() => { edit(createForm(), null, undefined, 'New form'); reset.current?.close(); setMode('Build') }}>New form</Button></div>
     </dialog>
   </div>
 }

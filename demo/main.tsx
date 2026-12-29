@@ -4,6 +4,8 @@ import '@fontsource-variable/inter/index.css'
 import { FormBuilder, createForm, readSchema, type Schema } from '../src/index.js'
 import 'react-forminate/styles.css'
 import '../src/styles.css'
+import '../src/history.css'
+import '../src/i18n.css'
 
 const example: Schema = {
   ...createForm(),

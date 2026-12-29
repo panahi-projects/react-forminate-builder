@@ -13,5 +13,6 @@ native.walkAtRules('keyframes', rule => {
     decl.value = decl.value.split(' ').map(value => value === name ? rule.params : value).join(' ')
   })
 })
-const editor = await readFile('src/styles.css', 'utf8')
-await writeFile('dist/styles.css', native.toString() + '\n' + editor)
+const sheets = ['styles', 'history', 'i18n']
+const editor = await Promise.all(sheets.map(name => readFile('src/' + name + '.css', 'utf8')))
+await writeFile('dist/styles.css', native.toString() + '\n' + editor.join('\n'))
