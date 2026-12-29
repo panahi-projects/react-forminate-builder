@@ -2,7 +2,12 @@ import { validateSchema, type FormDataCollectionType, type FormFieldType, type F
 
 export type Schema = FormDataCollectionType
 export type Field = FormFieldType
-export type Destination = { parent: string | null; index: number }
+export type Destination = {
+  parent: string | null
+  index: number
+  width?: number
+  siblingWidth?: { id: string; width: number }
+}
 export type Placement = Destination & { field: Field; columns: number; count: number }
 export type Patch = Record<string, unknown>
 
@@ -137,19 +142,44 @@ export function remove(schema: Schema, id: string) {
   return place ? replaceList(schema, place.parent, list(schema, place.parent).filter(f => f.fieldId !== id)) : schema
 }
 
+type RowCell = { id: string; index: number; width: number }
+
+export function sideDrop(row: RowCell[], anchor: RowCell, after: boolean, columns: number, moving?: string) {
+  const remaining = row.filter(cell => cell.id !== moving)
+  const free = columns - remaining.reduce((sum, cell) => sum + cell.width, 0)
+  const width = free > 0 ? free : Math.max(1, Math.floor(anchor.width / 2))
+  const siblingWidth = free <= 0 && anchor.width > 1
+    ? { id: anchor.id, width: anchor.width - width }
+    : undefined
+  const index = anchor.index + Number(after)
+  const column = remaining.reduce((start, cell) => {
+    if (cell.index >= index) return start
+    return start + (cell.id === siblingWidth?.id ? siblingWidth.width : cell.width)
+  }, 1)
+  return { index, width, siblingWidth, column: column > columns ? 1 : column }
+}
+
 export function insert(schema: Schema, field: Field, target: Destination): Schema {
   const all = placements(schema)
   const owner = all.find(p => p.field.fieldId === target.parent)?.field
   if (target.parent && (!owner || !isParent(owner))) return schema
   const old = all.find(p => p.field.fieldId === field.fieldId)
   if (old && placements({ ...schema, fields: [field] }).some(p => p.field.fieldId === target.parent)) return schema
-  const next = old ? remove(schema, field.fieldId) : schema
-  const fields = [...list(next, target.parent)]
   const same = old?.parent === target.parent
+  const next = old && !same ? remove(schema, field.fieldId) : schema
+  const fields = [...list(next, target.parent)]
   const at = same && old.index < target.index ? target.index - 1 : target.index
-  if (same && at === old.index) return schema
-  const width = owner ? 1 : columnsOf(schema)
-  fields.splice(at, 0, same ? field : { ...field, gridColumn: width })
+  const columns = owner ? nestedColumns(owner) : columnsOf(schema)
+  const defaultWidth = owner ? 1 : columns
+  const width = clamp(target.width ?? (same ? Number(field.gridColumn ?? defaultWidth) : defaultWidth), columns)
+  if (same && at === old.index && !target.siblingWidth && width === Number(field.gridColumn ?? defaultWidth)) return schema
+  if (same) fields.splice(old.index, 1)
+  if (target.siblingWidth) {
+    const sibling = fields.findIndex(f => f.fieldId === target.siblingWidth?.id)
+    if (sibling < 0) return schema
+    fields[sibling] = { ...fields[sibling], gridColumn: clamp(target.siblingWidth.width, columns) }
+  }
+  fields.splice(at, 0, { ...field, gridColumn: width })
   return replaceList(next, target.parent, fields)
 }
 
