@@ -1,0 +1,12 @@
+{
+  "formId": "feedback",
+  "title": "Product feedback",
+  "fields": [
+    { "fieldId": "score", "type": "rating", "label": "How was your experience?", "gridColumn": 12 },
+    { "fieldId": "comments", "type": "textarea", "label": "What could we improve?", "gridColumn": 12, "visibility": { "dependsOn": "score", "condition": "less_than", "value": 4 } }
+  ],
+  "options": {
+    "layout": { "layoutType": "grid", "layoutConfig": { "gridTemplateColumns": "repeat(12, minmax(0, 1fr))", "rowGap": "24px" } },
+    "submit": { "text": "Send feedback" }
+  }
+}
