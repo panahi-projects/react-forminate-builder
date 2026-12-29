@@ -3,8 +3,8 @@
 import { useEffect, useMemo, useRef, useState, type DragEvent, type KeyboardEvent, type ReactNode } from 'react'
 import { validateSchema } from 'react-forminate'
 import {
-  Check, ChevronDown, CloudCheck, CodeXml, Copy, Download, Eye, FileJson, FilePlus2, Grid3X3,
-  Minus, Monitor, PanelsTopLeft, PanelLeftClose, PanelLeftOpen, PanelRightClose, PanelRightOpen,
+  Check, ChevronDown, CloudCheck, CodeXml, Copy, Download, Ellipsis, Eye, FileJson, FilePlus2, Grid3X3,
+  Minus, Monitor, PanelsTopLeft, PanelLeftClose, PanelLeftOpen, PanelRightClose, PanelRightOpen, Shapes,
   Pencil, Plus, Redo2, RotateCcw, Save, Search, Settings2, SlidersHorizontal, Smartphone, Tablet, Undo2, Upload, X,
 } from 'lucide-react'
 import { useHistory, HistoryButton, DeletionToast, type Snapshot } from './history.js'
@@ -17,9 +17,11 @@ import { FormRenderer, type FormRendererProps } from './FormRenderer.js'
 import { Inspector } from './Inspector.js'
 import { columnsOf, createForm, duplicate, insert, isParent, offlineSchema, placements, readSchema,
   uniqueId, type Destination, type Field, type Schema } from './schema.js'
-import { Button, DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger, IconButton, Input, Textarea } from './ui.js'
+import { Button, DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger, IconButton, Input, MenuHost, Textarea } from './ui.js'
 
 export interface FormBuilderProps {
+  /** Fit the editor to its parent and share one panel between tools and properties. */
+  compact?: boolean
   locale?: Locale
   messages?: Messages
   onLocaleChange?: (locale: Locale) => void
@@ -47,7 +49,6 @@ type Mode = 'Build' | 'Preview' | 'Code'
 type DragSource = { type: string } | { id: string }
 const modes = { Build: PanelsTopLeft, Preview: Eye, Code: CodeXml }
 const devices = { Desktop: Monitor, Tablet, Mobile: Smartphone }
-const compact = (root: HTMLElement | null) => !!root && root.clientWidth <= 960
 const serialize = (schema: Schema) => JSON.stringify(schema, null, 2)
 
 function Logo() {
@@ -106,13 +107,13 @@ export function FormBuilder(props: FormBuilderProps) {
   const types = [...(props.customTypes ?? []), ...(props.customTools ?? []).map(tool => tool.type)]
   return <I18nProvider locale={locale} messages={overrides}>
     {props.loadForm ?
-      <FormSource key={props.loadKey} load={props.loadForm} types={types} onLoad={props.onChange}>
+      <FormSource key={props.loadKey} compact={props.compact} load={props.loadForm} types={types} onLoad={props.onChange}>
         {schema => <Editor {...props} defaultValue={schema} />}
       </FormSource> : <Editor {...props} />}
   </I18nProvider>
 }
 
-function Editor({ gallery, onLocaleChange, value, defaultValue, onChange, onSave, onExport, defaultSelectedField, previewProps,
+function Editor({ compact, gallery, onLocaleChange, value, defaultValue, onChange, onSave, onExport, defaultSelectedField, previewProps,
   enablePreviewRequests, showPreviewValues, customTools = [], customTypes = [], headerArt, brand, className = '', saveStatus }: FormBuilderProps) {
   const { t, number, locale, dir } = useI18n()
   function blankForm() {
@@ -138,6 +139,10 @@ function Editor({ gallery, onLocaleChange, value, defaultValue, onChange, onSave
   const [draft, setDraft] = useState('')
   const [codeError, setCodeError] = useState('')
   const root = useRef<HTMLDivElement>(null)
+  const [menuHost, setMenuHost] = useState<HTMLElement | null>(null)
+  useEffect(() => {
+    if (compact) setMenuHost(root.current?.closest<HTMLElement>('dialog, [role="dialog"]') ?? null)
+  }, [compact])
   const search = useRef<HTMLInputElement>(null)
   const file = useRef<HTMLInputElement>(null)
   const reset = useRef<HTMLDialogElement>(null)
@@ -180,7 +185,7 @@ function Editor({ gallery, onLocaleChange, value, defaultValue, onChange, onSave
   }
 
   function panel(side: 'left' | 'right', show: boolean) {
-    if (compact(root.current)) setDrawer(show ? side : null)
+    if (compact || (root.current && root.current.clientWidth <= 960)) setDrawer(show ? side : null)
     else if (side === 'left') setLeft(show)
     else setRight(show)
   }
@@ -276,7 +281,10 @@ function Editor({ gallery, onLocaleChange, value, defaultValue, onChange, onSave
   }
 
   function shortcuts(e: KeyboardEvent) {
-    if (e.key === 'Escape') { setDrawer(null); setRenaming(false); return }
+    if (e.key === 'Escape') {
+      if (compact && drawer && !e.defaultPrevented) { e.preventDefault(); e.stopPropagation() }
+      setDrawer(null); setRenaming(false); return
+    }
     if (history.shortcut(e, dirty)) return
     if ((e.target as HTMLElement).closest('input,textarea,select,dialog,[role=menu], [contenteditable=true]')) return
     const mod = e.metaKey || e.ctrlKey
@@ -291,13 +299,26 @@ function Editor({ gallery, onLocaleChange, value, defaultValue, onChange, onSave
 
   const match = (t: { type: string; name: string }) => (t.name + ' ' + t.type).toLowerCase().includes(query.trim().toLowerCase())
   const showArt = schema.title || schema.description ? headerArt : undefined
-  return <div lang={locale} dir={dir} ref={root} className={'fb-root ' + className} onKeyDown={shortcuts} onDragEnd={() => setDragging(undefined)}>
+  const localeButton = onLocaleChange && <Button variant="ghost" size="xs" className="fb-locale" onClick={() => onLocaleChange(locale === 'fa' ? 'en' : 'fa')}>
+    {locale === 'fa' ? 'English' : 'فارسی'}
+  </Button>
+  function panelHeading(side: 'left' | 'right') {
+    if (!compact) return <h2>{t(side === 'left' ? 'Toolbox' : 'Properties')}</h2>
+    return <div className="fb-panel-switch">
+      <Button variant="ghost" size="sm" aria-pressed={side === 'left'} onClick={() => panel('left', true)}>
+        <Shapes />{t('Toolbox')}
+      </Button>
+      <Button variant="ghost" size="sm" aria-pressed={side === 'right'} onClick={() => panel('right', true)}>
+        <SlidersHorizontal />{t('Properties')}
+      </Button>
+    </div>
+  }
+  return <div lang={locale} dir={dir} ref={root} data-compact={compact || undefined} className={'fb-root ' + className} onKeyDown={shortcuts} onDragEnd={() => setDragging(undefined)}>
+    <MenuHost.Provider value={compact ? menuHost : null}>
     <header className="fb-top">
-      <div className="fb-identity">
+      {!compact && <div className="fb-identity">
         {brand ?? <Logo />}
-        {onLocaleChange && <Button variant="ghost" size="xs" className="fb-locale" onClick={() => onLocaleChange(locale === 'fa' ? 'en' : 'fa')}>
-          {locale === 'fa' ? 'English' : 'فارسی'}
-        </Button>}<span className="fb-sep" />
+        {localeButton}<span className="fb-sep" />
         {renaming ? <Input autoFocus aria-label={t('Form title')} value={schema.title ?? ''} onFocus={e => e.currentTarget.select()}
           onBlur={() => setRenaming(false)} onKeyDown={e => { if (e.key === 'Enter') setRenaming(false) }}
           onChange={e => edit({ ...schema, title: e.target.value }, undefined, 'form.title')} /> :
@@ -305,23 +326,26 @@ function Editor({ gallery, onLocaleChange, value, defaultValue, onChange, onSave
             <span>{schema.title || t('Untitled form')}</span><Pencil />
           </Button>}
         {saveStatus && <span className="fb-saved" title={t(saveStatus)}><CloudCheck size={17} />{t(saveStatus)}</span>}
-      </div>
+      </div>}
       <nav className="fb-tabs" aria-label={t('Editor mode')}>
         {(Object.keys(modes) as Mode[]).map(name => {
           const Icon = modes[name]
-          return <Button key={name} variant="ghost" aria-pressed={name === mode} onClick={() => switchMode(name)}><Icon />{t(name)}</Button>
+          return <Button key={name} variant="ghost" title={compact ? t(name) : undefined} aria-pressed={name === mode} onClick={() => switchMode(name)}><Icon />{t(name)}</Button>
         })}
       </nav>
       <div className="fb-buttons">
+        {compact && localeButton}
+        {compact && build && <IconButton title={t('Grid guides ({count} columns)', { count: columnsOf(schema) })} aria-pressed={guides} onClick={() => setGuides(!guides)}><Grid3X3 /></IconButton>}
         {gallery && <Gallery forms={gallery} types={registered} disabled={dirty || saving} onOpen={openDocument} />}
         <IconButton title={t('Undo')} disabled={!canUndo || dirty} onClick={() => travel(false)}><Undo2 /></IconButton>
         <IconButton title={t('Redo')} disabled={!canRedo || dirty} onClick={() => travel(true)}><Redo2 /></IconButton>
         <HistoryButton history={history} disabled={dirty} />
         <span className="fb-sep" />
-        {onSave && <Button variant="outline" aria-label={t('Save')} disabled={dirty || saving || !!errors.length} onClick={save}><Save /><span>{t(saving ? 'Saving…' : 'Save')}</span></Button>}
+        {onSave && <Button variant={compact ? 'default' : 'outline'} size={compact ? 'sm' : 'default'} aria-label={t('Save')} disabled={dirty || saving || !!errors.length} onClick={save}><Save /><span>{t(saving ? 'Saving…' : 'Save')}</span></Button>}
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
-            <Button className="fb-export" disabled={dirty}><Download /> {t('Export')}<ChevronDown size={14} /></Button>
+            {compact ? <Button variant="ghost" size="icon" title={t('Export')} aria-label={t('Export')} disabled={dirty}><Ellipsis /></Button> :
+              <Button className="fb-export" disabled={dirty}><Download /> {t('Export')}<ChevronDown size={14} /></Button>}
           </DropdownMenuTrigger>
           <DropdownMenuContent>
             <DropdownMenuItem disabled={!!errors.length} onSelect={exportFile}><FileJson />{t('Download JSON')}</DropdownMenuItem>
@@ -339,9 +363,9 @@ function Editor({ gallery, onLocaleChange, value, defaultValue, onChange, onSave
         }} />
       </div>
     </header>
-    <div className="fb-work" data-left={build && left} data-right={build && right} data-drawer={drawer}>
+    <div className="fb-work" data-left={build && left} data-right={build && right} data-drawer={drawer} data-dragging={!!dragging}>
       {build && <aside className="fb-left" aria-label={t('Toolbox')}>
-        <div className="fb-panel-head"><h2>{t('Toolbox')}</h2>
+        <div className="fb-panel-head">{panelHeading('left')}
           <IconButton title={t('Hide toolbox')} onClick={() => panel('left', false)}><PanelLeftClose /></IconButton>
         </div>
         <div className="fb-search"><Search size={16} />
@@ -362,11 +386,14 @@ function Editor({ gallery, onLocaleChange, value, defaultValue, onChange, onSave
         </div>
       </aside>}
       <div className="fb-stage" data-mode={mode}>
-        {build && <>
+        {build && (compact ? <div className="fb-panel-launchers">
+          <Button size="sm" variant="outline" aria-label={t('Show toolbox')} onClick={() => focusToolbox()}><Shapes />{t('Toolbox')}</Button>
+          <Button size="sm" variant="outline" aria-label={t('Show properties')} onClick={() => panel('right', true)}><SlidersHorizontal />{t('Properties')}</Button>
+        </div> : <>
           <IconButton title={t('Show toolbox')} className="fb-show-left" onClick={() => panel('left', true)}><PanelLeftOpen /></IconButton>
           <IconButton title={t('Show properties')} className="fb-show-right" onClick={() => panel('right', true)}><PanelRightOpen /></IconButton>
-        </>}
-        {mode !== 'Code' && <div className="fb-stage-tools">
+        </>)}
+        {mode !== 'Code' && (!compact || !build) && <div className="fb-stage-tools">
           <div className="fb-float">
             {(Object.keys(devices) as (keyof typeof devices)[]).map(name => {
               const Icon = devices[name]
@@ -399,7 +426,7 @@ function Editor({ gallery, onLocaleChange, value, defaultValue, onChange, onSave
           onDragOver={e => { if (dragging) e.preventDefault() }} onDrop={e => { e.preventDefault(); if (dragging) drop({ parent: null, index: schema.fields.length }) }}>
           {errors.length > 0 && <button className="fb-warning" type="button" onClick={() => switchMode('Code')}>{errors[0].path} – {errors[0].message} {t('Edit JSON')}</button>}
           {!build && hasRequests && !enablePreviewRequests && <p className="fb-warning">{t('API requests are disabled in this preview.')}</p>}
-          <div className="fb-sheet" data-device={device} style={{ zoom: zoom / 100 }}>
+          <div className="fb-sheet" data-device={compact && build ? 'Desktop' : device} style={{ zoom: compact && build ? 1 : zoom / 100 }}>
             {build ? <Canvas schema={schema} art={showArt} selected={formTab ? undefined : selected} select={select}
               drag={(e, id) => drag(e, { id })} drop={drop} dragging={dragging} tools={tools} add={add} resizeField={edit} duplicate={copy} erase={erase}
               row={n => add('container', { parent: null, index: schema.fields.length }, n)} chooseTool={focusToolbox} guides={guides} /> :
@@ -409,7 +436,7 @@ function Editor({ gallery, onLocaleChange, value, defaultValue, onChange, onSave
         </div>}
       </div>
       {build && <aside className="fb-right" aria-label={t('Properties')}>
-        <div className="fb-panel-head"><h2>{t('Properties')}</h2>
+        <div className="fb-panel-head">{panelHeading('right')}
           <IconButton title={t('Hide properties')} onClick={() => panel('right', false)}><PanelRightClose /></IconButton>
         </div>
         <div className="fb-tabs">
@@ -433,5 +460,6 @@ function Editor({ gallery, onLocaleChange, value, defaultValue, onChange, onSave
       <div className="fb-actions"><Button variant="outline" onClick={() => reset.current?.close()}>{t('Cancel')}</Button>
         <Button onClick={() => { edit(blankForm(), null, undefined, 'New form'); reset.current?.close(); setMode('Build') }}>{t('New form')}</Button></div>
     </dialog>
+    </MenuHost.Provider>
   </div>
 }

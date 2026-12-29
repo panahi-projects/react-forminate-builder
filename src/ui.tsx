@@ -1,6 +1,6 @@
 "use client"
 
-import { forwardRef, type ComponentProps, type ReactNode } from 'react'
+import { createContext, forwardRef, useContext, type ComponentProps, type ReactNode } from 'react'
 import { cva, type VariantProps } from 'class-variance-authority'
 import { clsx as cn } from 'clsx'
 import { Slot } from '@radix-ui/react-slot'
@@ -47,9 +47,11 @@ export function DropdownMenu(props: ComponentProps<typeof DropdownMenuPrimitive.
   return <DropdownMenuPrimitive.Root dir={dir} {...props} />
 }
 export const DropdownMenuTrigger = DropdownMenuPrimitive.Trigger
+export const MenuHost = createContext<HTMLElement | null>(null)
 export function DropdownMenuContent({ className, sideOffset = 6, ...props }: ComponentProps<typeof DropdownMenuPrimitive.Content>) {
   const { locale } = useI18n()
-  return <DropdownMenuPrimitive.Portal>
+  const container = useContext(MenuHost)
+  return <DropdownMenuPrimitive.Portal container={container}>
     <DropdownMenuPrimitive.Content lang={locale} data-slot="dropdown-menu-content" sideOffset={sideOffset} align="end"
       className={cn('fb-menu', className)} {...props} />
   </DropdownMenuPrimitive.Portal>

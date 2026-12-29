@@ -19,13 +19,14 @@ async function loadSchema(load: FormLoader, signal: AbortSignal, types: string[]
 }
 
 interface SourceProps {
+  compact?: boolean
   load: FormLoader
   types: string[]
   onLoad?: (schema: Schema) => void
   children: (schema: Schema) => ReactNode
 }
 
-export function FormSource({ load, types, onLoad, children }: SourceProps) {
+export function FormSource({ compact, load, types, onLoad, children }: SourceProps) {
   const { t, dir, locale } = useI18n()
   const [schema, setSchema] = useState<Schema>()
   const [failed, setFailed] = useState(false)
@@ -47,7 +48,7 @@ export function FormSource({ load, types, onLoad, children }: SourceProps) {
     return () => controller.abort()
   }, [attempt])
   if (schema) return children(schema)
-  return <div className="fb-root fb-source" lang={locale} dir={dir}>
+  return <div className="fb-root fb-source" data-compact={compact || undefined} lang={locale} dir={dir}>
     {failed ? <>
       <p role="alert">{t('Could not load form.')}</p>
       <Button onClick={() => { setFailed(false); setAttempt(attempt + 1) }}>{t('Retry')}</Button>
