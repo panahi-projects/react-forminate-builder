@@ -5,6 +5,7 @@ import { choices, inputs, makeField, toolFor, type Tool } from './catalog.js'
 import { changeColumns, clamp, columnsOf, isParent, nestedColumns, placements, renameField, resize,
   setOptions, update, validId, type Field, type Patch, type Placement, type Schema } from './schema.js'
 import { Button, IconButton, Input, Section, Select, Switch, Textarea } from './ui.js'
+import { useI18n } from './i18n.js'
 
 type Edit = (schema: Schema, id?: string | null, group?: string) => void
 type Apply = (patch: Patch) => void
@@ -14,8 +15,15 @@ const prop = (f: object, key: string) => (f as Patch)[key]
 function TextBox({ label, value, change, hint, multi, number, min, max }: {
   label: string; value: unknown; change: (v: string) => void; hint?: string; multi?: boolean; number?: boolean; min?: number; max?: number
 }) {
-  const props = { value: str(value), placeholder: hint, onChange: (e: { target: { value: string } }) => change(e.target.value) }
-  return <label className="fb-control">{label}
+  const { t } = useI18n()
+  const technical = ['Form ID', 'Endpoint', 'Result path', 'API base URL', 'Depends on (field IDs)', 'CSS class', 'Wrapper class', 'Accepted types', 'Pattern', 'Special chars pattern']
+  const props = {
+    value: str(value),
+    dir: number || technical.includes(label) || hint === 'YYYY-MM-DD' ? 'ltr' : 'auto',
+    placeholder: hint && t(hint),
+    onChange: (e: { target: { value: string } }) => change(e.target.value),
+  }
+  return <label className="fb-control">{t(label)}
     {multi ? <Textarea rows={2} {...props} /> : <Input type={number ? 'number' : 'text'} min={min} max={max} {...props} />}
   </label>
 }
@@ -23,28 +31,37 @@ function TextBox({ label, value, change, hint, multi, number, min, max }: {
 function Pick({ label, value, options, change }: {
   label: string; value: unknown; options: string[]; change: (v: string) => void
 }) {
-  return <label className="fb-control">{label}
+  const { t, number } = useI18n()
+  function optionText(option: string) {
+    if (!option) return t('None')
+    if (label === 'Field' || label === 'Match field') return option
+    if (label === 'Columns') return number(Number(option))
+    return t(option.replaceAll('_', ' '))
+  }
+  return <label className="fb-control">{t(label)}
     <Select value={str(value)} onChange={e => change(e.target.value)}>
-      {options.map(o => <option key={o} value={o}>{o.replaceAll('_', ' ') || 'None'}</option>)}
+      {options.map(o => <option dir="auto" key={o} value={o}>{optionText(o)}</option>)}
     </Select>
   </label>
 }
 
 function Toggle({ label, value, change }: { label: string; value: unknown; change: (v: boolean) => void }) {
+  const { t } = useI18n()
   const conditional = value != null && typeof value === 'object'
-  return <label className="fb-line">{label}
-    {conditional ? <span className="fb-badge">Conditional</span> : <Switch checked={!!value} onCheckedChange={change} />}
+  return <label className="fb-line">{t(label)}
+    {conditional ? <span className="fb-badge">{t('Conditional')}</span> : <Switch checked={!!value} onCheckedChange={change} />}
   </label>
 }
 
 function IdBox({ id, used, change }: { id: string; used: string[]; change: (id: string) => void }) {
+  const { t } = useI18n()
   const [draft, setDraft] = useState(id)
   const error = !validId(draft) || used.includes(draft)
-  return <label className="fb-control"><span>Field ID <CircleHelp size={13} aria-label="Unique key in submitted values" /></span>
+  return <label className="fb-control"><span>{t('Field ID')} <CircleHelp size={13} aria-label={t('Unique key in submitted values')} /></span>
     <Input dir="ltr" value={draft} aria-invalid={error} onChange={e => setDraft(e.target.value)}
       onBlur={() => { if (!error && draft !== id) change(draft) }}
       onKeyDown={e => { if (e.key === 'Enter') e.currentTarget.blur() }} />
-    {error && <span role="alert">Use a unique, nonempty ID.</span>}
+    {error && <span role="alert">{t('Use a unique, nonempty ID.')}</span>}
   </label>
 }
 
@@ -52,14 +69,17 @@ const operators = ['equals', 'not_equals', 'greater_than', 'greater_than_or_equa
 function ConditionBox({ label, value, change, ids, fallback = false }: {
   label: string; value: unknown; change: (v: boolean | SingleCondition) => void; ids: string[]; fallback?: boolean
 }) {
+  const { t } = useI18n()
   const condition = value && typeof value === 'object' && 'condition' in value ? value as SingleCondition : null
   const complex = condition && (Array.isArray(condition.dependsOn) ||
     (typeof condition.value === 'object' && !Array.isArray(condition.value)))
-  if (value && typeof value === 'object' && (!condition || complex)) return <span>{label} is configured in Code.</span>
+  if (value && typeof value === 'object' && (!condition || complex)) {
+    return <span>{t('{label} is configured in Code.', { label: t(label) })}</span>
+  }
   return <div className="fb-mini">
-    <div className="fb-line">{label}
-      {condition ? <IconButton title={'Remove ' + label} onClick={() => change(fallback)}><X /></IconButton> :
-        <Button size="xs" variant="outline" disabled={!ids.length} onClick={() => change({ condition: 'equals', dependsOn: ids[0], value: '' })}><Plus /> Add</Button>}
+    <div className="fb-line">{t(label)}
+      {condition ? <IconButton title={t('Remove {label}', { label: t(label) })} onClick={() => change(fallback)}><X /></IconButton> :
+        <Button size="xs" variant="outline" disabled={!ids.length} onClick={() => change({ condition: 'equals', dependsOn: ids[0], value: '' })}><Plus /> {t('Add')}</Button>}
     </div>
     {condition && <>
       <Pick label="Field" options={ids} value={condition.dependsOn} change={dependsOn => change({ ...condition, dependsOn })} />
@@ -87,10 +107,12 @@ const ruleFields: Record<string, string[]> = {
   url: ['requireHttps', 'requireAbsolute', 'allowRelative'],
   password: ['requireUpperCase', 'requireLowerCase', 'requireNumber', 'requireSpecialChar', 'specialCharsPattern'],
 }
-const humanize = (key: string) => key[0].toUpperCase() + key.slice(1).replace(/[A-Z]/g, c => ' ' + c.toLowerCase())
+const humanize = (key: string) => key === 'maxSizeMB' ? 'Maximum size (MB)'
+  : key[0].toUpperCase() + key.slice(1).replace(/[A-Z]/g, c => ' ' + c.toLowerCase())
 const numeric = (v: string) => v === '' ? undefined : Number(v)
 
 function Validation({ field, apply, ids }: { field: Field; apply: Apply; ids: string[] }) {
+  const { t } = useI18n()
   const rules = Array.isArray(field.validation) ? field.validation : []
   return <Section title="Validation" count={rules.length}>
     {!!field.required && <TextBox label="Required message" value={field.requiredMessage}
@@ -101,11 +123,11 @@ function Validation({ field, apply, ids }: { field: Field; apply: Apply; ids: st
       const patch = (p: Patch) => replace({ ...rule, ...p })
       return <div key={i} className="fb-mini">
         <div className="fb-line">
-          <Select aria-label="Rule" value={type} onChange={e => replace({ type: e.target.value })}>
+          <Select aria-label={t('Rule')} value={type} onChange={e => replace({ type: e.target.value })}>
             {!(type in ruleFields) && <option>{type}</option>}
-            {Object.keys(ruleFields).map(t => <option key={t} value={t}>{humanize(t)}</option>)}
+            {Object.keys(ruleFields).map(key => <option key={key} value={key}>{t(humanize(key))}</option>)}
           </Select>
-          <IconButton title="Remove rule" onClick={() => apply({ validation: rules.filter((_, j) => i !== j) })}><X /></IconButton>
+          <IconButton title={t('Remove rule')} onClick={() => apply({ validation: rules.filter((_, j) => i !== j) })}><X /></IconButton>
         </div>
         {(Object.hasOwn(ruleFields, type) ? ruleFields[type] : []).map(key => {
           const v = prop(rule, key), label = humanize(key)
@@ -118,11 +140,12 @@ function Validation({ field, apply, ids }: { field: Field; apply: Apply; ids: st
         <TextBox label="Error message" value={rule.message} hint="Default message" change={message => patch({ message })} />
       </div>
     })}
-    <Button variant="outline" size="sm" onClick={() => apply({ validation: [...rules, { type: 'length', minLength: 1 }] })}><Plus /> Add rule</Button>
+    <Button variant="outline" size="sm" onClick={() => apply({ validation: [...rules, { type: 'length', minLength: 1 }] })}><Plus /> {t('Add rule')}</Button>
   </Section>
 }
 
 function ChoiceSettings({ field, apply }: { field: Field; apply: Apply }) {
+  const { t } = useI18n()
   const options = ('options' in field && Array.isArray(field.options)) ? field.options : []
   const multiple = field.type === 'multiSelect'
   return <Section title="Options" open>
@@ -130,13 +153,13 @@ function ChoiceSettings({ field, apply }: { field: Field; apply: Apply }) {
       const pair = typeof option === 'object'
       const edit = (value: typeof option) => apply({ options: options.map((o, j) => j === i ? value : o) })
       return <div className="fb-line" key={i}>
-        <Input aria-label={'Option ' + (i + 1)} value={pair ? option.label : option}
+        <Input dir="auto" aria-label={t('Option {number}', { number: i + 1 })} value={pair ? option.label : option}
           onChange={e => edit(pair ? { ...option, label: e.target.value } : e.target.value)} />
-        {pair && <Input aria-label={'Option value ' + (i + 1)} value={option.value} onChange={e => edit({ ...option, value: e.target.value })} />}
-        <IconButton title="Remove option" onClick={() => apply({ options: options.length === 1 && field.type === 'checkbox' ? undefined : options.filter((_, j) => i !== j) })}><X /></IconButton>
+        {pair && <Input dir="auto" aria-label={t('Option value {number}', { number: i + 1 })} value={option.value} onChange={e => edit({ ...option, value: e.target.value })} />}
+        <IconButton title={t('Remove option')} onClick={() => apply({ options: options.length === 1 && field.type === 'checkbox' ? undefined : options.filter((_, j) => i !== j) })}><X /></IconButton>
       </div>
     })}
-    <Button size="sm" variant="outline" onClick={() => apply({ options: [...options, 'Option ' + (options.length + 1)] })}><Plus /> Add option</Button>
+    <Button size="sm" variant="outline" onClick={() => apply({ options: [...options, t('Option {number}', { number: options.length + 1 })] })}><Plus /> {t('Add option')}</Button>
     {['radio', 'checkbox'].includes(field.type) && <Pick label="Arrangement" options={['inline', 'column']} value={prop(field, 'layout') ?? 'inline'} change={layout => apply({ layout })} />}
     {multiple && <>
       <Toggle label="Clear all" value={prop(field, 'showClearAll') ?? true} change={showClearAll => apply({ showClearAll })} />
@@ -146,6 +169,7 @@ function ChoiceSettings({ field, apply }: { field: Field; apply: Apply }) {
 }
 
 function ApiOptions({ field, apply }: { field: Field; apply: Apply }) {
+  const { t } = useI18n()
   const data = 'dynamicOptions' in field ? field.dynamicOptions : undefined
   const patch = (p: Patch) => apply({ dynamicOptions: { ...data, ...p } })
   return <Section title="API options" count={data ? 1 : 0}>
@@ -164,7 +188,7 @@ function ApiOptions({ field, apply }: { field: Field; apply: Apply }) {
         <TextBox label="Last page" number min={1} value={data.pagination?.maxPage}
           change={s => patch({ pagination: { ...data.pagination, maxPage: numeric(s) } })} />
       </>}
-      <p>Set parameters and status messages in Code. Keep secrets on your server.</p>
+      <p>{t('Set parameters and status messages in Code. Keep secrets on your server.')}</p>
     </>}
   </Section>
 }
@@ -181,6 +205,7 @@ interface InspectorProps {
 }
 
 export function Inspector({ schema, selected, tools, edit, move, copy, erase, code }: InspectorProps) {
+  const { t, number } = useI18n()
   if (!selected) return <FormSettings schema={schema} edit={edit} code={code} />
   const { field, columns, parent, index, count } = selected
   const { fieldId: id, type } = field
@@ -200,7 +225,7 @@ export function Inspector({ schema, selected, tools, edit, move, copy, erase, co
   const Icon = toolFor(type, tools).icon
   return <>
     <div className="fb-stack fb-general">
-      <label className="fb-control">Field type
+      <label className="fb-control">{t('Field type')}
         <span className="fb-type"><Icon size={17} />
           <Select value={type} disabled={!!field.fields?.length} onChange={e => {
             const next = makeField(toolFor(e.target.value, tools), id)
@@ -242,23 +267,23 @@ export function Inspector({ schema, selected, tools, edit, move, copy, erase, co
       {pick('storageFormat', 'Storage format', ['file', 'fileList', 'base64', 'blobUrl', 'arrayBuffer', 'remoteUrl', 'metadata'])}
     </Section>}
     <Section title="Layout" open>
-      {(!parent && schema.options?.layout?.layoutType !== 'grid') ? <p>Choose Grid under Form to resize fields.</p> : <>
-        <div className="fb-line">Column span <span className="fb-muted">{width} / {columns}</span></div>
-        <div className="fb-spans" role="group" aria-label="Column span">
-          {Array.from({ length: columns }, (_, i) => <button type="button" aria-label={'Span ' + (i + 1) + ' columns'} key={i}
+      {(!parent && schema.options?.layout?.layoutType !== 'grid') ? <p>{t('Choose Grid under Form to resize fields.')}</p> : <>
+        <div className="fb-line">{t('Column span')} <span dir="ltr" className="fb-muted">{number(width)} / {number(columns)}</span></div>
+        <div className="fb-spans" role="group" aria-label={t('Column span')}>
+          {Array.from({ length: columns }, (_, i) => <button type="button" aria-label={t(i ? 'Span {count} columns' : 'Span {count} column', { count: i + 1 })} key={i}
             aria-pressed={i + 1 === width} data-filled={i < width}
             onClick={() => edit(resize(schema, selected, i + 1))} />)}
         </div>
-        <div className="fb-line">Row span <div className="fb-step">
-          <IconButton title="Decrease row span" disabled={height <= 1} onClick={() => edit(resize(schema, selected, width, height - 1))}>−</IconButton>
-          {height}
-          <IconButton title="Increase row span" onClick={() => edit(resize(schema, selected, width, height + 1))}><Plus /></IconButton>
+        <div className="fb-line">{t('Row span')} <div className="fb-step">
+          <IconButton title={t('Decrease row span')} disabled={height <= 1} onClick={() => edit(resize(schema, selected, width, height - 1))}>−</IconButton>
+          {number(height)}
+          <IconButton title={t('Increase row span')} onClick={() => edit(resize(schema, selected, width, height + 1))}><Plus /></IconButton>
         </div></div>
       </>}
-      <div className="fb-line">Position <div className="fb-step">
-        <IconButton title="Move earlier" disabled={!index} onClick={() => move(-1)}><ArrowUp /></IconButton>
-        {index + 1}
-        <IconButton title="Move later" disabled={index === count - 1} onClick={() => move(1)}><ArrowDown /></IconButton>
+      <div className="fb-line">{t('Position')} <div className="fb-step">
+        <IconButton title={t('Move earlier')} disabled={!index} onClick={() => move(-1)}><ArrowUp /></IconButton>
+        {number(index + 1)}
+        <IconButton title={t('Move later')} disabled={index === count - 1} onClick={() => move(1)}><ArrowDown /></IconButton>
       </div></div>
     </Section>
     {dataField && <Validation field={field} apply={apply} ids={otherIds} />}
@@ -267,7 +292,7 @@ export function Inspector({ schema, selected, tools, edit, move, copy, erase, co
       {['visibility', 'required', 'disabled'].map((key, i) =>
         <ConditionBox key={key} label={['Show if', 'Require if', 'Disable if'][i]} ids={otherIds}
           fallback={!i} value={prop(field, key)} change={v => apply({ [key]: v })} />)}
-      <p>Combine rules with and, or, and not in Code.</p>
+      <p>{t('Combine rules with and, or, and not in Code.')}</p>
     </Section>
     {(choices.includes(type) || type === 'gridview') && <ApiOptions field={field} apply={apply} />}
     <Section title="Advanced">
@@ -279,11 +304,11 @@ export function Inspector({ schema, selected, tools, edit, move, copy, erase, co
       {inputs.includes(type) && toggle('autoFocus', 'Autofocus')}
       {num('debounce', 'Debounce (ms)')}{text('ariaLabel', 'Accessible label')}{text('className', 'CSS class')}
       {text('containerClassName', 'Wrapper class')}{toggle('disableDefaultStyling', 'Disable default styling')}
-      <Button variant="outline" onClick={code}><CodeXml /> Edit JSON</Button>
+      <Button variant="outline" onClick={code}><CodeXml /> {t('Edit JSON')}</Button>
     </Section>
     <div className="fb-actions">
-      <Button variant="outline" size="sm" onClick={copy}><Copy /> Duplicate</Button>
-      <Button variant="destructive" size="sm" onClick={erase}><Trash2 /> Delete</Button>
+      <Button variant="outline" size="sm" onClick={copy}><Copy /> {t('Duplicate')}</Button>
+      <Button variant="destructive" size="sm" onClick={erase}><Trash2 /> {t('Delete')}</Button>
     </div>
   </>
 }
@@ -294,6 +319,7 @@ function updateType(schema: Schema, id: string, next: Field) {
 }
 
 function FormSettings({ schema, edit, code }: { schema: Schema; edit: Edit; code: () => void }) {
+  const { t } = useI18n()
   const { options = {} } = schema
   const { layout, submit } = options
   const config = layout?.layoutConfig
@@ -320,7 +346,7 @@ function FormSettings({ schema, edit, code }: { schema: Schema; edit: Edit; code
           change={s => setLayout({ [key]: Math.max(0, +s) + 'px' })} />)}
     </Section>
     <Section title="Submit button" open>
-      <TextBox label="Button text" value={submit?.text ?? 'Submit'} change={text => set({ submit: { ...submit, text } })} />
+      <TextBox label="Button text" value={submit?.text ?? t('Submit')} change={text => set({ submit: { ...submit, text } })} />
       <TextBox label="Loading text" value={submit?.loadingText} change={loadingText => set({ submit: { ...submit, loadingText } })} />
       <Toggle label="Visible" value={submit?.visible !== false} change={visible => set({ submit: { ...submit, visible } })} />
       <Toggle label="Disabled" value={submit?.disabled} change={disabled => set({ submit: { ...submit, disabled } })} />
@@ -336,7 +362,7 @@ function FormSettings({ schema, edit, code }: { schema: Schema; edit: Edit; code
       <Toggle label="Show API status" value={options.dynamicOptionsStatus?.visible ?? true}
         change={visible => set({ dynamicOptionsStatus: { ...options.dynamicOptionsStatus, visible } })} />
       <Toggle label="Disable default styling" value={options.disableDefaultStyling} change={disableDefaultStyling => set({ disableDefaultStyling })} />
-      <Button variant="outline" onClick={code}><CodeXml /> Edit JSON</Button>
+      <Button variant="outline" onClick={code}><CodeXml /> {t('Edit JSON')}</Button>
     </Section>
   </>
 }
