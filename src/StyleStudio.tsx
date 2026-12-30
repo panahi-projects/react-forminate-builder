@@ -1,10 +1,12 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { CodeXml, Eye, FileCode2, FilePlus2, Plus, Trash2, Upload, X } from 'lucide-react'
-import { Button, IconButton, Input, Switch } from './ui.js'
+import { Button, IconButton, Input, Select, Switch } from './ui.js'
 import { useI18n } from './i18n.js'
 import { analyzeSheet, type StyleFile, type StyleLibrary } from './styleLibrary.js'
 
-import { CssInput } from './Appearance.js'
+import { labelOf, placements, setOptions, update, type Schema } from './schema.js'
+import { ThemeEditor, type DesignSystem } from './DesignSystem.js'
+import { Appearance, CssInput } from './Appearance.js'
 
 type Scope = keyof StyleLibrary
 const scopes: Scope[] = ['project', 'form']
@@ -16,10 +18,17 @@ function uniqueName(files: StyleFile[], name: string) {
   return candidate
 }
 
-export function StyleStudio({ library, change, children }: {
+const tabs = ['Files', 'Element', 'Theme'] as const
+export function StyleStudio({ library, change, children, schema, classes, initialField, edit, systems }: {
+  schema: Schema; classes: string[]; initialField?: string; systems?: Record<string, DesignSystem>
+  edit: (schema: Schema, id?: string | null) => void
   library: StyleLibrary; change: (next: StyleLibrary) => void; children: ReactNode
 }) {
   const { t, number } = useI18n()
+  const [tab, setTab] = useState<typeof tabs[number]>('Files')
+  const [selected, select] = useState(initialField)
+  const fields = placements(schema).map(p => p.field)
+  const field = fields.find(f => f.fieldId === selected) ?? fields[0]
   const [scope, setScope] = useState<Scope>(library.project.length || !library.form.length ? 'project' : 'form')
   const [index, setIndex] = useState(0)
   const [preview, setPreview] = useState(false)
@@ -55,6 +64,17 @@ export function StyleStudio({ library, change, children }: {
   }
   return <div className="fb-studio" data-preview={preview}>
     <div className="fb-files">
+      <div className="fb-tabs">
+        {tabs.map(name => <Button key={name} variant="ghost" aria-pressed={tab === name} onClick={() => setTab(name)}>
+          {t(name)}
+        </Button>)}
+      </div>
+      {tab === 'Theme' ? <p>{t('Apply a design system to the whole form or customize classes by field type.')}</p>
+        : tab === 'Element' ? <label className="fb-control">{t('Element')}
+          <Select value={field?.fieldId ?? ''} disabled={!fields.length} onChange={e => select(e.target.value)}>
+            {fields.map(f => <option key={f.fieldId} value={f.fieldId}>{labelOf(f)} · {f.fieldId}</option>)}
+          </Select>
+        </label> : <>
       <h2>{t('Style sheets')}</h2>
       <div className="fb-tabs">
         {scopes.map(s => <Button key={s} variant="ghost" aria-pressed={scope === s} onClick={() => choose(s, 0)}>
@@ -74,15 +94,20 @@ export function StyleStudio({ library, change, children }: {
         {files.map((file, i) => <Button key={i} variant="ghost" size="sm" aria-pressed={i === index}
           onClick={() => choose(scope, i)}><FileCode2 /><bdi>{file.name}</bdi>{file.disabled && <Eye size={12} />}</Button>)}
       </div>
+      </>}
     </div>
     <div className="fb-studio-edit">
       <div className="fb-line">
-        <h2>{t('CSS editor')}</h2>
+        <h2>{t(tab === 'Theme' ? 'Design system' : tab === 'Element' ? 'Appearance' : 'CSS editor')}</h2>
         <Button size="sm" variant="outline" className="fb-studio-toggle" onClick={() => setPreview(!preview)}>
           {preview ? <CodeXml /> : <Eye />}{t(preview ? 'Edit CSS' : 'Preview')}
         </Button>
       </div>
-      {current ? <>
+      {tab === 'Theme' ? <ThemeEditor theme={schema.options?.theme} systems={systems} classes={classes}
+        types={[...new Set(fields.map(f => f.type))]} change={theme => edit(setOptions(schema, { theme }))} />
+        : tab === 'Element' ? field ? <Appearance key={field.fieldId} field={field} classes={classes} expanded
+          apply={patch => edit(update(schema, field.fieldId, patch), field.fieldId)} /> : <p>{t('Add a field first.')}</p>
+        : current ? <>
         <div className="fb-file-actions">
           <Input dir="ltr" aria-label={t('File name')} key={scope + index + current.name} defaultValue={current.name}
             onBlur={e => {

@@ -15,6 +15,7 @@ import { Canvas } from './Canvas.js'
 import { catalog, makeField, toolFor, type CustomTool } from './catalog.js'
 import { FormRenderer, type FormRendererProps } from './FormRenderer.js'
 import { Inspector } from './Inspector.js'
+import type { DesignSystem } from './DesignSystem.js'
 import { StyleStudio } from './StyleStudio.js'
 import { compileSheets, emptyLibrary, type StyleLibrary, type StyleFile } from './styleLibrary.js'
 import { columnsOf, createForm, duplicate, insert, isParent, offlineSchema, placements, readSchema,
@@ -22,6 +23,7 @@ import { columnsOf, createForm, duplicate, insert, isParent, offlineSchema, plac
 import { Button, DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger, IconButton, Input, MenuHost, Textarea } from './ui.js'
 
 export interface FormBuilderProps {
+  designSystems?: Record<string, DesignSystem>
   styleSheets?: StyleLibrary
   onStyleSheetsChange?: (library: StyleLibrary, formId: string) => void
   fieldActions?: FormRendererProps['fieldActions']
@@ -118,7 +120,7 @@ export function FormBuilder(props: FormBuilderProps) {
   </I18nProvider>
 }
 
-function Editor({ compact, gallery, onLocaleChange, value, defaultValue, onChange, onSave, onExport, defaultSelectedField, fieldActions, previewProps, styleSheets, onStyleSheetsChange,
+function Editor({ compact, gallery, onLocaleChange, value, defaultValue, onChange, onSave, onExport, defaultSelectedField, fieldActions, previewProps, designSystems, styleSheets, onStyleSheetsChange,
   enablePreviewRequests, showPreviewValues, customTools = [], customTypes = [], headerArt, brand, className = '', saveStatus }: FormBuilderProps) {
   const { t, number, locale, dir } = useI18n()
   function blankForm() {
@@ -425,7 +427,8 @@ function Editor({ compact, gallery, onLocaleChange, value, defaultValue, onChang
             </>}
           </div>
         </div>}
-        {mode === 'Styles' ? <StyleStudio key={schema.formId} library={library} change={changeLibrary}>
+        {mode === 'Styles' ? <StyleStudio key={schema.formId} schema={schema}
+          systems={designSystems} edit={edit} initialField={selected?.field.fieldId} classes={classes} library={library} change={changeLibrary}>
           <FormRenderer formData={offlineSchema(schema)} styleSheets={library} headerArt={showArt} />
         </StyleStudio> : mode === 'Code' ? <div className="fb-code">
           <div className="fb-line"><h2>{t('Form JSON')}</h2><IconButton title={t('Copy JSON')} onClick={() => copyJson(draft)}><Copy /></IconButton></div>

@@ -1,4 +1,8 @@
 export const editorFa = {
+  Files: 'فایل‌ها', Element: 'المان', Theme: 'پوسته', 'Design system': 'سیستم طراحی', 'Custom classes': 'کلاس‌های سفارشی',
+  'Use default styles': 'استایل پیش‌فرض', 'All types': 'همهٔ انواع', 'Theme slot': 'بخش پوسته', 'Add a field first.': 'ابتدا یک فیلد اضافه کنید.',
+  'Apply a design system to the whole form or customize classes by field type.': 'سیستم طراحی کل فرم را انتخاب کنید یا کلاس‌ها را برای هر نوع فیلد تغییر دهید.',
+  'Presets replace the form’s class mappings. Bootstrap and Tailwind require their compiled CSS in the app or Files.': 'انتخاب پوسته کلاس‌های فعلی فرم را جایگزین می‌کند. برای Bootstrap و Tailwind باید CSS کامپایل‌شده را در برنامه یا قسمت فایل‌ها بارگذاری کنید.',
   Appearance: 'ظاهر', 'Style target': 'بخش مورد نظر', 'Help text': 'متن راهنما', Wrapper: 'کادر فیلد', 'Validation error': 'خطای اعتبارسنجی', Legend: 'عنوان گروه', Items: 'آیتم‌ها',
   'CSS classes': 'کلاس‌های CSS', 'Find or type a class…': 'جستجو یا تایپ کلاس…', 'Inline CSS': 'استایل مستقیم', 'CSS declarations': 'ویژگی‌های CSS',
   'Enter declarations, for example color: navy;': 'ویژگی‌ها را وارد کنید، برای نمونه color: navy;', 'Invalid CSS': 'CSS نامعتبر', 'Apply CSS': 'اعمال CSS',
