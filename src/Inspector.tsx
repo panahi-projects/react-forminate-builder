@@ -344,7 +344,8 @@ export function Inspector({ schema, selected, tools, edit, move, copy, erase, co
         dataField && type !== 'file' && <TextBox label="Default value" value={Array.isArray(field._defaultValue) ? field._defaultValue.join(',') : field._defaultValue}
           change={s => apply({ _defaultValue: type === 'number' ? numeric(s) : type === 'multiSelect' || type === 'checkbox' ? s.split(',') : s })} />}
       {inputs.includes(type) && toggle('autoFocus', 'Autofocus')}
-      {num('debounce', 'Debounce (ms)')}{text('ariaLabel', 'Accessible label')}{text('className', 'CSS class')}
+      {dataField && <Delay value={field.debounce} inherited={schema.options?.debounce} change={debounce => apply({ debounce })} />}
+      {text('ariaLabel', 'Accessible label')}{text('className', 'CSS class')}
       {text('containerClassName', 'Wrapper class')}{toggle('disableDefaultStyling', 'Disable default styling')}
       <Button variant="outline" onClick={code}><CodeXml /> {t('Edit JSON')}</Button>
     </Section>
@@ -353,6 +354,24 @@ export function Inspector({ schema, selected, tools, edit, move, copy, erase, co
       <Button variant="destructive" size="sm" onClick={erase}><Trash2 /> {t('Delete')}</Button>
     </div>
   </>
+}
+
+function Delay({ value, inherited, change, form }: {
+  value?: number; inherited?: number; change: (delay?: number) => void; form?: boolean
+}) {
+  const { t, number } = useI18n()
+  return <div className="fb-delay">
+    <TextBox label="Debounce (ms)" number value={value} min={0} hint={String(inherited ?? 500)}
+      change={s => change(s === '' ? undefined : Math.max(0, +s))} />
+    <small>{t(form ? 'Default for fields without an override.' : 'Leave blank to inherit the form delay.')}
+      {' '}{t('Current delay: {ms} ms.', { ms: value ?? inherited ?? 500 })}</small>
+    <p>{t('Wait after the last edit before revalidating and refreshing dependent options. Typing and change handlers stay immediate.')}</p>
+    <div className="fb-step">
+      {[0, 300, 500].map(ms => <Button key={ms} variant="outline" size="xs" aria-pressed={value === ms}
+        onClick={() => change(ms)}>{ms ? number(ms) : t('No delay')}</Button>)}
+      <Button size="xs" variant="ghost" onClick={() => change()}>{t('Reset')}</Button>
+    </div>
+  </div>
 }
 
 function updateType(schema: Schema, id: string, next: Field) {
@@ -397,7 +416,7 @@ function FormSettings({ schema, edit, code }: { schema: Schema; edit: Edit; code
     <Section title="Behavior">
       <Toggle label="Validate on blur" value={options.validateFieldsOnBlur} change={validateFieldsOnBlur => set({ validateFieldsOnBlur })} />
       <Toggle label="Scroll to first error" value={options.scrollOnErrorValidation} change={scrollOnErrorValidation => set({ scrollOnErrorValidation })} />
-      <TextBox label="Debounce (ms)" value={options.debounce} number min={0} change={s => set({ debounce: numeric(s) })} />
+      <Delay form value={options.debounce} change={debounce => set({ debounce })} />
       <TextBox label="API base URL" value={schema.baseUrl} change={s => property('baseUrl', s)} />
       <Toggle label="Show skeleton" value={options.skeleton?.visible} change={visible => set({ skeleton: { ...options.skeleton, visible } })} />
       <Toggle label="Loading overlay" value={options.loading?.visible ?? true} change={visible => set({ loading: { ...options.loading, visible } })} />

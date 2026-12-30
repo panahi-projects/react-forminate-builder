@@ -1,4 +1,9 @@
 export const editorFa = {
+  'Default for fields without an override.': 'مقدار پیش‌فرض برای فیلدهایی که تأخیر اختصاصی ندارند.',
+  'Leave blank to inherit the form delay.': 'برای استفاده از تأخیر فرم، خالی بگذارید.',
+  'Current delay: {ms} ms.': 'تأخیر فعلی {ms} میلی‌ثانیه است.',
+  'Wait after the last edit before revalidating and refreshing dependent options. Typing and change handlers stay immediate.': 'پس از آخرین تغییر، اعتبارسنجی مجدد و به‌روزرسانی گزینه‌های وابسته با این تأخیر انجام می‌شود. تایپ و رویداد تغییر فوری هستند.',
+  'No delay': 'بدون تأخیر', Reset: 'بازنشانی',
   'Contact form': 'فرم تماس',
   Build: 'طراحی', Preview: 'پیش‌نمایش', Code: 'کد', Desktop: 'رایانه', Tablet: 'تبلت', Mobile: 'موبایل',
   'Form title': 'عنوان فرم', 'Rename form': 'تغییر نام فرم', 'Untitled form': 'فرم بدون عنوان',

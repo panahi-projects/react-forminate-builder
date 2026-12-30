@@ -28,4 +28,12 @@ export async function testStudio(page) {
   await page.locator('#lastName').fill('Lee')
   await page.locator('#message').waitFor()
   await button('Build').click()
+  await button('Edit Email address').click()
+  await section('Advanced')
+  await button('300').click()
+  assert.equal((await schema()).fields[2].debounce, 300)
+  await button('No delay').click()
+  assert.equal((await schema()).fields[2].debounce, 0)
+  await button('Reset').click()
+  assert.equal((await schema()).fields[2].debounce, undefined)
 }
