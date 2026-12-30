@@ -155,7 +155,7 @@ export function NodeFormEditor({ nodeId, initialForm, saveForm }: Props) {
 }
 ```
 
-Keep the editor outside any enclosing HTML form because Preview renders its own form. If you have npm version `0.1.1`, [run the compact demo from source](#run-the-demos) to try this feature.
+Keep the editor outside any enclosing HTML form because Preview renders its own form. Compact mode is available in version `0.2.0` and later.
 
 ## Persian and RTL
 
