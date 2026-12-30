@@ -113,6 +113,56 @@ export function configure(schema: Schema): Schema {
 }
 ```
 
+## Portable form packages
+
+Use **Export → Download form package** to download a versioned `.form.json` containing the schema, locale, artwork ID and a snapshot of enabled project and form CSS. Only include CSS that can be shared with the destination. **Download JSON**, **Copy JSON** and **Code** keep the upstream schema format. The builder’s JSON importer reads that plain schema.
+
+The first argument to `onSave` and `onExport` remains the schema. The second is a `FormBundle`. Store it alongside editable documents, or call `createFormBundle(schema, library, locale, headerArtId)` to take a snapshot yourself.
+
+```tsx
+import { FormBuilder } from "react-forminate-builder"
+import "react-forminate-builder/styles.css"
+
+export function Editor() {
+  return <FormBuilder headerArtId="paper-plane" onSave={async (schema, bundle) => {
+    const response = await fetch("/api/forms/" + encodeURIComponent(schema.formId), {
+      method: "PUT",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(bundle)
+    })
+    if (!response.ok) throw new Error("Save failed")
+  }} />
+}
+```
+
+On the destination page, install the same builder and peer dependency versions. Use a client component in Next.js. The portable renderer loads its own styles and Latin Inter font when mounted. It uses a Shadow DOM boundary so the page’s selectors cannot restyle the form controls. The host still controls available width and the surrounding layout. The responsive heading hides decorative art on narrow forms.
+
+```tsx
+"use client"
+
+import { useMemo } from "react"
+import { PortableForm, readFormBundle } from "react-forminate-builder"
+
+export function PublishedForm({ json }: { json: string }) {
+  const bundle = useMemo(() => readFormBundle(json), [json])
+  return <PortableForm bundle={bundle} onSubmit={async (values, valid) => {
+    if (!valid) return
+    const response = await fetch("/api/responses", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(values)
+    })
+    if (!response.ok) throw new Error("Submission failed")
+  }} />
+}
+```
+
+The package references built-in theme CSS supplied by the installed builder. It contains no executable script. Shadow DOM isolates styles and does not make untrusted schemas safe. Validate the source, permissions and endpoints before rendering a package. If your CSP requires it, pass a style `nonce` and allow the packaged font under `font-src`.
+
+The contact demo uses the built-in `headerArtId="paper-plane"`. For your own logo, pass `headerArtId="brand"` and `headerArt={<Logo />}` to the builder, then supply `artwork={{ brand: <Logo /> }}` to `PortableForm`. React elements, functions, custom fields and external assets stay in application code. Register custom fields on both pages and pass their type names as the second argument to `readFormBundle`. Supply the same `fieldActions`, translations, fonts and custom CSS as applicable. Global CSS from a host application does not enter the shadow root. Include custom classes in **Styles → Files**.
+
+To reopen a package programmatically, supply its `schema`, `styleSheets`, `locale` and `headerArtId` through the corresponding builder props (`value` for the schema). Keep changes to controlled props in host state. Decide explicitly whether to merge a snapshot’s shared styles into a live project.
+
 ## Styles, files and design systems
 
 Open **Styles → Files** to create, rename, import, disable or remove CSS files. Choose **Project** for shared files and **This form** for overrides. Form files come last in the cascade. Enabled files supply class suggestions. Enter or Tab accepts a suggestion, Space adds the exact class you typed, and Backspace removes the last chip when the input is empty.
@@ -147,7 +197,11 @@ export function Designer({ initial, files }: { initial: Schema; files: StyleLibr
 }
 ```
 
-**Styles → Theme** applies a preset or edits individual class slots for all fields or a specific type. Presets replace the class mappings. Use Undo to restore the previous mapping. The Material Design preset provides CSS for the standard controls. Bootstrap and Tailwind use their actual classes. Include Bootstrap CSS or compile the Tailwind utility names from your theme in your app. Both are included in the demo only. For custom React controls use the upstream `FormThemeProvider` or the custom field registry.
+**Styles → Theme** applies a preset or edits individual class slots. The default shadcn/ui appearance, React Forminate, Material Design, Bootstrap, Tailwind CSS and Ant Design presets ship with the builder. The framework presets use scoped CSS for native controls. Include extra utilities or your custom theme in Files. Use the upstream `FormThemeProvider` or a custom field registry for React controls.
+
+**Visual styles** includes text and background colors, font size, corner radius, alignment, spacing, position and offsets. Select **Required mark** to adjust the asterisk independently. The builder stores its CSS variables in the label styles. **Form → Submit button** also has visual styles. For button fields, use **Button icon** for text or a symbol such as ✦, then set size, side and colors.
+
+In an empty stylesheet, **Insert header styles** gives you editable selectors for the title, description and existing artwork. Adjust `max-width`, `order` and `hue-rotate()` to change the illustration. Native schema support for [header artwork](https://github.com/panahi-projects/react-forminate/issues/73) and [built-in control icons](https://github.com/panahi-projects/react-forminate/issues/75) is tracked upstream.
 
 Use trusted CSS. Files use native CSS nesting and `@scope` in modern browsers. The editor skips external URLs, imports and unsupported rules such as font faces and keyframes. Load fonts, framework resets and external assets through the host. Selector scoping is not a security boundary. Inline styles accept declarations without selectors or `!important`. File edits use the code editor’s undo history and are separate from form history.
 

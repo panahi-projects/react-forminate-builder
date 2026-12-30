@@ -59,9 +59,27 @@ You can also group conditions with **Match all**, **Match any** and **Negate**. 
 
 1. Open **Styles → Files** to import or edit CSS shared across your project or specific to the current form.
 2. Choose **Element** to style the field, label, help text or error. Type a class name for suggestions, or edit CSS declarations beside the live form.
-3. Open **Theme** to configure a design system. The demo loads Bootstrap and Tailwind CSS. In your app, include the CSS for the framework you use.
+3. Open **Theme** to configure a design system. The built-in shadcn/ui, React Forminate, Material Design, Bootstrap, Tailwind CSS and Ant Design presets include scoped CSS.
 
 Save the CSS files separately from the schema using `onStyleSheetsChange`. Pass the resulting `styleSheets` to both components. See the [integration guide](docs/integration.md#styles-files-and-design-systems) for custom presets, API callbacks and storage.
+
+## Keep the same appearance in another app
+
+Choose **Export → Download form package** to save the schema, active stylesheets, locale and artwork ID as one JSON file. You can also store the second argument of `onSave(schema, bundle)`. Install the same package and peer versions in the destination app. The portable renderer loads its styling independently of the page.
+
+```tsx
+"use client"
+
+import { useMemo } from "react"
+import { PortableForm, readFormBundle } from "react-forminate-builder"
+
+export function PublishedForm({ json }: { json: string }) {
+  const bundle = useMemo(() => readFormBundle(json), [json])
+  return <PortableForm bundle={bundle} />
+}
+```
+
+Keep custom React components, artwork and event handlers registered in the host app. See the [portable form guide](docs/integration.md#portable-form-packages) for saving, submission and custom assets.
 
 ## Collect responses
 
@@ -180,6 +198,6 @@ npm ci
 npm run dev
 ```
 
-Open the URL Vite prints for the full editor. Append `/compact.html` for the compact demo. Try different host widths and expand **Saved JSON** to see what the host received. The two demos store forms separately.
+Open the URL Vite prints for the full editor. Append `/compact.html` for the compact demo. Try different host widths and expand **Saved JSON** to see what the host received. The two demos store forms separately. Save a form in the full editor, then open `/render.html` to see it on a separate page or open a trusted `.form.json` package there.
 
 [Publishing guide](https://github.com/panahi-projects/react-forminate-builder/blob/main/docs/publishing.md) · [Report an issue](https://github.com/panahi-projects/react-forminate-builder/issues) · [MIT license](https://github.com/panahi-projects/react-forminate-builder/blob/main/LICENSE) · [Third-party notices](https://github.com/panahi-projects/react-forminate-builder/blob/main/THIRD-PARTY-NOTICES.md)
