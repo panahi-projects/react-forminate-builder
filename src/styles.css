@@ -170,6 +170,11 @@
 .fb-step button { height: 28px; width: 28px; font-size: 17px }
 .fb-step svg { width: 14px; height: 14px }
 .fb-mini { padding: 10px; background: var(--fb-soft); border-radius: var(--fb-r); gap: 9px; display: flex; flex-direction: column }
+.fb-rule { display: grid; gap: 8px; min-width: 0; grid-template-columns: minmax(0,1fr) }
+.fb-rule .fb-rule { padding: 8px; border-inline-start: 2px solid var(--fb-accent); background: var(--fb-white); border-radius: var(--fb-r) }
+.fb-rule .fb-tabs { background: var(--fb-line) }
+.fb-rule .fb-tabs .fb-button { padding-inline: 3px; font-size: 12px; white-space: normal }
+.fb-rule-actions { display: flex; gap: 4px; flex-wrap: wrap }
 .fb-actions { gap: 10px; padding: 20px var(--fb-pad) 0; justify-content: flex-end }
 .fb-inspect > .fb-actions { border-top: 1px solid var(--fb-line); justify-content: space-between }
 
