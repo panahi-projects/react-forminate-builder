@@ -70,17 +70,19 @@ const targets = {
   container: ['Wrapper', 'containerClassName', 'containerStyles'],
   error: ['Validation error', 'errorClassName', 'errorStyles'],
   legend: ['Legend', 'legendClassName', 'legendStyles'],
+  inner: ['Option content', 'innerItemsClassName', 'innerItemsStyles'],
   items: ['Items', 'itemsClassName', 'itemsStyles'],
 } as const
 
-type Target = keyof typeof targets
-export function Appearance({ field, classes, apply, expanded = false }: {
-  field: Field; classes: string[]; apply: (patch: Patch) => void; expanded?: boolean
+export type Target = keyof typeof targets
+export function Appearance({ field, classes, apply, preview, initialTarget, expanded = false }: {
+  field: Field; classes: string[]; apply: (patch: Patch) => void; expanded?: boolean; preview?: (target: Target) => void; initialTarget?: Target
 }) {
   const { t } = useI18n()
   const [visible, show] = useState(expanded)
-  const [target, select] = useState<Target>('control')
+  const [target, select] = useState<Target>(initialTarget ?? 'control')
   const keys: Target[] = ['control']
+  if (field.type === 'radio') keys.push('inner')
   if (field.type === 'group') keys.push('legend')
   if (!['group','container','button','content','spacer'].includes(field.type)) keys.push('label','description','container','error')
   if (['radio','checkbox','gridview','container'].includes(field.type)) keys.push('items')
@@ -108,6 +110,7 @@ export function Appearance({ field, classes, apply, expanded = false }: {
     </label>
     <ClassInput key={target} classes={classes} value={String(props[classKey] ?? '')}
       change={value => apply({ [classKey]: value || undefined })} />
+    {preview && <Button variant="outline" size="sm" disabled={dirty} onClick={() => preview(target)}>{t('Edit with preview')}</Button>}
     <details className="fb-declarations" open={visible} onToggle={e => show(e.currentTarget.open)}>
       <summary>{t('Inline CSS')}<ChevronDown size={16} /></summary>
       <p>{t('Enter declarations, for example color: navy;')}</p>

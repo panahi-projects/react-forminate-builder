@@ -1,4 +1,5 @@
 export const editorFa = {
+  'Edit with preview': 'ویرایش با پیش‌نمایش', 'Option content': 'محتوای گزینه',
   Files: 'فایل‌ها', Element: 'المان', Theme: 'پوسته', 'Design system': 'سیستم طراحی', 'Custom classes': 'کلاس‌های سفارشی',
   'Use default styles': 'استایل پیش‌فرض', 'All types': 'همهٔ انواع', 'Theme slot': 'بخش پوسته', 'Add a field first.': 'ابتدا یک فیلد اضافه کنید.',
   'Apply a design system to the whole form or customize classes by field type.': 'سیستم طراحی کل فرم را انتخاب کنید یا کلاس‌ها را برای هر نوع فیلد تغییر دهید.',

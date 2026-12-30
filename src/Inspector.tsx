@@ -8,7 +8,7 @@ import { Button, IconButton, Input, Section, Select, Switch, Textarea } from './
 import { useI18n } from './i18n.js'
 import { Attributes, EventSettings, type FieldActions } from './FieldBehavior.js'
 
-import { Appearance } from './Appearance.js'
+import { Appearance, type Target } from './Appearance.js'
 
 type Edit = (schema: Schema, id?: string | null, group?: string) => void
 type Apply = (patch: Patch) => void
@@ -19,7 +19,7 @@ function TextBox({ label, value, change, hint, multi, number, min, max }: {
   label: string; value: unknown; change: (v: string) => void; hint?: string; multi?: boolean; number?: boolean; min?: number; max?: number
 }) {
   const { t } = useI18n()
-  const technical = ['Form ID', 'Endpoint', 'Result path', 'API base URL', 'Depends on (field IDs)', 'CSS class', 'Wrapper class', 'Accepted types', 'Pattern', 'Special chars pattern']
+  const technical = ['Form ID', 'Endpoint', 'Result path', 'API base URL', 'Depends on (field IDs)', 'Accepted types', 'Pattern', 'Special chars pattern']
   const props = {
     value: str(value),
     dir: number || technical.includes(label) || hint === 'YYYY-MM-DD' ? 'ltr' : 'auto',
@@ -239,6 +239,7 @@ function ApiOptions({ field, apply }: { field: Field; apply: Apply }) {
 }
 
 interface InspectorProps {
+  previewStyle: (target: Target) => void
   classes: string[]
   fieldActions?: FieldActions
   schema: Schema
@@ -251,7 +252,7 @@ interface InspectorProps {
   code: () => void
 }
 
-export function Inspector({ schema, selected, tools, edit, move, copy, erase, code, fieldActions, classes }: InspectorProps) {
+export function Inspector({ schema, selected, tools, edit, move, copy, erase, code, fieldActions, classes, previewStyle }: InspectorProps) {
   const { t, number } = useI18n()
   if (!selected) return <FormSettings schema={schema} edit={edit} code={code} />
   const { field, columns, parent, index, count } = selected
@@ -315,7 +316,7 @@ export function Inspector({ schema, selected, tools, edit, move, copy, erase, co
       {pick('storageFormat', 'Storage format', ['file', 'fileList', 'base64', 'blobUrl', 'arrayBuffer', 'remoteUrl', 'metadata'])}
     </Section>}
     <Section title="Appearance">
-      <Appearance key={id} field={field} classes={classes} apply={apply} />
+      <Appearance preview={previewStyle} key={id} field={field} classes={classes} apply={apply} />
       {toggle('disableDefaultStyling', 'Disable default styling')}
     </Section>
     <Section title="Layout" open>

@@ -6,7 +6,7 @@ import { analyzeSheet, type StyleFile, type StyleLibrary } from './styleLibrary.
 
 import { labelOf, placements, setOptions, update, type Schema } from './schema.js'
 import { ThemeEditor, type DesignSystem } from './DesignSystem.js'
-import { Appearance, CssInput } from './Appearance.js'
+import { Appearance, CssInput, type Target } from './Appearance.js'
 
 type Scope = keyof StyleLibrary
 const scopes: Scope[] = ['project', 'form']
@@ -19,13 +19,13 @@ function uniqueName(files: StyleFile[], name: string) {
 }
 
 const tabs = ['Files', 'Element', 'Theme'] as const
-export function StyleStudio({ library, change, children, schema, classes, initialField, edit, systems }: {
-  schema: Schema; classes: string[]; initialField?: string; systems?: Record<string, DesignSystem>
+export function StyleStudio({ library, change, children, schema, classes, initialField, initialTarget, edit, systems }: {
+  schema: Schema; classes: string[]; initialField?: string; initialTarget?: Target; systems?: Record<string, DesignSystem>
   edit: (schema: Schema, id?: string | null) => void
   library: StyleLibrary; change: (next: StyleLibrary) => void; children: ReactNode
 }) {
   const { t, number } = useI18n()
-  const [tab, setTab] = useState<typeof tabs[number]>('Files')
+  const [tab, setTab] = useState<typeof tabs[number]>(initialTarget ? 'Element' : 'Files')
   const [selected, select] = useState(initialField)
   const fields = placements(schema).map(p => p.field)
   const field = fields.find(f => f.fieldId === selected) ?? fields[0]
@@ -105,7 +105,7 @@ export function StyleStudio({ library, change, children, schema, classes, initia
       </div>
       {tab === 'Theme' ? <ThemeEditor theme={schema.options?.theme} systems={systems} classes={classes}
         types={[...new Set(fields.map(f => f.type))]} change={theme => edit(setOptions(schema, { theme }))} />
-        : tab === 'Element' ? field ? <Appearance key={field.fieldId} field={field} classes={classes} expanded
+        : tab === 'Element' ? field ? <Appearance initialTarget={field.fieldId === initialField ? initialTarget : undefined} key={field.fieldId} field={field} classes={classes} expanded
           apply={patch => edit(update(schema, field.fieldId, patch), field.fieldId)} /> : <p>{t('Add a field first.')}</p>
         : current ? <>
         <div className="fb-file-actions">

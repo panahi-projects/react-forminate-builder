@@ -15,6 +15,7 @@ import { Canvas } from './Canvas.js'
 import { catalog, makeField, toolFor, type CustomTool } from './catalog.js'
 import { FormRenderer, type FormRendererProps } from './FormRenderer.js'
 import { Inspector } from './Inspector.js'
+import type { Target } from './Appearance.js'
 import type { DesignSystem } from './DesignSystem.js'
 import { StyleStudio } from './StyleStudio.js'
 import { compileSheets, emptyLibrary, type StyleLibrary, type StyleFile } from './styleLibrary.js'
@@ -143,6 +144,7 @@ function Editor({ compact, gallery, onLocaleChange, value, defaultValue, onChang
   }
   const [id, setId] = useState<string | null>(defaultSelectedField ?? null)
   const [formTab, setFormTab] = useState(!id)
+  const [styleTarget, setStyleTarget] = useState<Target>()
   const [mode, setMode] = useState<Mode>('Build')
   const [device, setDevice] = useState<keyof typeof devices>('Desktop')
   const [zoom, setZoom] = useState(100)
@@ -267,7 +269,8 @@ function Editor({ compact, gallery, onLocaleChange, value, defaultValue, onChang
     edit(next.schema, next.id, undefined, 'Duplicated field')
   }
 
-  function switchMode(next: Mode) {
+  function switchMode(next: Mode, target?: Target) {
+    setStyleTarget(target)
     if (next === mode) return
     if (dirty) { setCodeError(t('Apply or discard your JSON edits first.')); return }
     if (next === 'Code') { setDraft(serialize(schema)); setCodeError('') }
@@ -428,7 +431,7 @@ function Editor({ compact, gallery, onLocaleChange, value, defaultValue, onChang
           </div>
         </div>}
         {mode === 'Styles' ? <StyleStudio key={schema.formId} schema={schema}
-          systems={designSystems} edit={edit} initialField={selected?.field.fieldId} classes={classes} library={library} change={changeLibrary}>
+          initialTarget={styleTarget} systems={designSystems} edit={edit} initialField={selected?.field.fieldId} classes={classes} library={library} change={changeLibrary}>
           <FormRenderer formData={offlineSchema(schema)} styleSheets={library} headerArt={showArt} />
         </StyleStudio> : mode === 'Code' ? <div className="fb-code">
           <div className="fb-line"><h2>{t('Form JSON')}</h2><IconButton title={t('Copy JSON')} onClick={() => copyJson(draft)}><Copy /></IconButton></div>
@@ -468,7 +471,7 @@ function Editor({ compact, gallery, onLocaleChange, value, defaultValue, onChang
           <Button variant="ghost" aria-pressed={formTab || !selected} onClick={() => setFormTab(true)}><Settings2 />{t('Form')}</Button>
         </div>
         <div className="fb-inspect" key={formTab ? 'form' : 'field-' + id}>
-          <Inspector classes={classes} schema={schema} selected={formTab ? undefined : selected} tools={tools} edit={edit} move={move} fieldActions={fieldActions}
+          <Inspector previewStyle={target => switchMode('Styles', target)} classes={classes} schema={schema} selected={formTab ? undefined : selected} tools={tools} edit={edit} move={move} fieldActions={fieldActions}
             copy={copy} erase={erase} code={() => switchMode('Code')} />
         </div>
       </aside>}

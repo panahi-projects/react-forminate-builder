@@ -34,9 +34,10 @@
 @container builder (width <= 620px) {
   .fb-studio { grid-template-columns: minmax(0,1fr); grid-template-rows: auto minmax(0,1fr) }
   .fb-studio > div { padding: 10px; gap: 8px }
-  .fb-files { max-height: 158px; border-bottom: 1px solid var(--fb-line) }
+  .fb-files { max-height: 204px; border-bottom: 1px solid var(--fb-line) }
   .fb-files > h2,.fb-files > p:not([role=alert]) { display: none }
   .fb-file-actions { justify-content: start }
+  .fb-file-list .fb-button { flex: 0 0 auto; max-width: 90% }
   .fb-file-list { flex-flow: row nowrap; overflow-x: auto; flex-shrink: 0 }
   .fb-root:not([data-compact]) .fb-top .fb-tabs .fb-button { padding-inline: 3px; gap: 3px; font-size: 12px }
 }
