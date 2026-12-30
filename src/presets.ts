@@ -1,7 +1,15 @@
 import type { DesignSystem } from './DesignSystem.js'
 
 export const presets: Record<string, DesignSystem> = {
-  'React Forminate': {},
+  'shadcn/ui': {},
+  'React Forminate': { classNames: { form: 'fb-native' } },
+  'Ant Design': {
+    unstyled: true,
+    classNames: {
+      form: 'fb-ant', label: 'ant-form-item-label', input: 'ant-input', inputError: 'ant-input-status-error',
+      submit: 'ant-btn ant-btn-primary', button: 'ant-btn', submitContainer: 'fb-ant-actions',
+    },
+  },
   'Material Design': {
     classNames: { input: 'fb-md-input', label: 'fb-md-label', submit: 'fb-md-submit', button: 'fb-md-submit' },
   },

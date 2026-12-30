@@ -1,3 +1,5 @@
+import { themeCss } from './build-themes.mjs'
+import { presets } from './dist/presets.js'
 import { readFile, writeFile } from 'node:fs/promises'
 import postcss from 'postcss'
 
@@ -15,4 +17,4 @@ native.walkAtRules('keyframes', rule => {
 })
 const sheets = ['styles', 'history', 'i18n', 'canvas', 'compact', 'studio']
 const editor = await Promise.all(sheets.map(name => readFile('src/' + name + '.css', 'utf8')))
-await writeFile('dist/styles.css', native.toString() + '\n' + editor.join('\n'))
+await writeFile('dist/styles.css', native.toString() + '\n' + editor.join('\n') + '\n' + await themeCss(presets))

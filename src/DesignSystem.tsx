@@ -22,6 +22,7 @@ export function ThemeEditor({ theme = {}, systems, types, classes, change }: {
   const defaultsId = useId()
   const [slot, setSlot] = useState<Slot>('input')
   const [type, setType] = useState('')
+  const current = JSON.stringify([theme.classNames, theme.fields, theme.unstyled])
   const mapping = type ? theme.fields?.[type] : theme.classNames
   function assign(value: string) {
     const next = { ...mapping, [slot]: value }
@@ -30,10 +31,11 @@ export function ThemeEditor({ theme = {}, systems, types, classes, change }: {
   }
 
   return <>
-    <p>{t('Presets replace the form’s class mappings. Bootstrap and Tailwind require their compiled CSS in the app or Files.')}</p>
+    <p>{t('Presets replace the form’s class mappings. Built-in themes include their CSS.')}</p>
     <div className="fb-presets">
       {Object.entries({ ...presets, ...systems }).map(([name, { classNames, fields, unstyled }]) =>
-        <Button key={name} variant="outline" onClick={() => change({ ...theme, classNames, fields, unstyled })}>{name}</Button>)}
+        <Button key={name} variant="outline" aria-pressed={current === JSON.stringify([classNames, fields, unstyled])}
+          onClick={() => change({ ...theme, classNames, fields, unstyled })}>{name}</Button>)}
     </div>
     <div className="fb-line">
       <label htmlFor={defaultsId}>{t('Use default styles')}</label>

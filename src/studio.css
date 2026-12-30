@@ -75,3 +75,11 @@
   padding: var(--fb-mark-padding,0 0 0 2px); margin: var(--fb-mark-margin,0);
   top: var(--fb-mark-top,auto); right: var(--fb-mark-right,auto); bottom: var(--fb-mark-bottom,auto); left: var(--fb-mark-left,auto);
 }
+
+.fb-presets .fb-button[aria-pressed=true] { border-color: var(--fb-accent); color: var(--fb-hover); background: var(--fb-lilac) }
+.fb-renderer .fb-ant label { display: block; text-align: start; padding-bottom: 6px }
+.fb-renderer .fb-ant-actions { margin-top: 16px }
+.fb-renderer .fb-ant .ant-input-status-error { border-color: #ff4d4f }
+:where(.fb-renderer :is(.fb-ant,.fb-bootstrap,.fb-tailwind)) label > span[aria-hidden=true] { color: var(--rf-error); padding-inline-start: 2px }
+.fb-renderer .fb-native { --rf-primary: #0066cc; --rf-radius: 4px; --rf-height: 40px }
+.fb-renderer .fb-native .form-element { min-height: var(--rf-height); box-shadow: none }
