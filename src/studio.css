@@ -62,3 +62,16 @@
 .fb-renderer .form-content .fb-md-input { border: 1px solid #79747e; border-radius: 4px; min-height: 52px; padding-inline: 16px; background: #fffbfe; box-shadow: none }
 .fb-renderer .form-content .fb-md-input:focus { border-color: #6750a4; outline: 1px solid #6750a4; box-shadow: none }
 .fb-renderer .form-content .fb-md-submit { background: #6750a4; color: #fff; padding: 10px 24px; border-radius: 24px; font-weight: 500 }
+
+.fb-visual,.fb-offsets { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 10px; padding: 0; border: 0; margin-inline: 0; min-width: 0 }
+.fb-offsets { grid-column: 1/-1; background: var(--fb-soft); padding: 10px; border-radius: var(--fb-r) }
+.fb-style-value { position: relative; display: flex; align-items: center }
+.fb-style-value [type=color] { position: absolute; left: 7px; padding: 0; border: 0; background: none; width: 22px; height: 30px; cursor: pointer }
+.fb-style-value [type=color] + input { padding-left: 35px; padding-right: 3px; font-size: 12px }
+.fb-renderer [data-field]:has(> [style*="position: absolute"]),.fb-renderer label[style*="--fb-mark-"] { position: relative }
+.fb-renderer label[style*="--fb-mark-"] > span[aria-hidden=true] {
+  color: var(--fb-mark-color,var(--rf-error)); font-size: var(--fb-mark-font-size,inherit);
+  font-weight: var(--fb-mark-font-weight,inherit); position: var(--fb-mark-position,static);
+  padding: var(--fb-mark-padding,0 0 0 2px); margin: var(--fb-mark-margin,0);
+  top: var(--fb-mark-top,auto); right: var(--fb-mark-right,auto); bottom: var(--fb-mark-bottom,auto); left: var(--fb-mark-left,auto);
+}

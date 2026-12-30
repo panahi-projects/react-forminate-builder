@@ -2,6 +2,7 @@ import { lazy, Suspense, useEffect, useId, useMemo, useRef, useState, type CSSPr
 import { Check, ChevronDown, X } from 'lucide-react'
 import { Button, Input, Select } from './ui.js'
 import { useI18n } from './i18n.js'
+import { combineLabel, markStyle, VisualStyle } from './VisualStyle.js'
 import { declarations, inlineStyle } from './styleLibrary.js'
 import type { Field, Patch } from './schema.js'
 
@@ -66,6 +67,7 @@ export function ClassInput({ classes, value, change }: {
 const targets = {
   control: ['Field', 'className', 'styles'],
   label: ['Label', 'labelClassName', 'labelStyles'],
+  required: ['Required mark', 'required', 'labelStyles'],
   description: ['Help text', 'descriptionClassName', 'descriptionStyles'],
   container: ['Wrapper', 'containerClassName', 'containerStyles'],
   error: ['Validation error', 'errorClassName', 'errorStyles'],
@@ -84,21 +86,27 @@ export function Appearance({ field, classes, apply, preview, initialTarget, expa
   const keys: Target[] = ['control']
   if (field.type === 'radio') keys.push('inner')
   if (field.type === 'group') keys.push('legend')
-  if (!['group','container','button','content','spacer'].includes(field.type)) keys.push('label','description','container','error')
+  if (!['group','container','button','content','spacer'].includes(field.type)) keys.push('label','required','description','container','error')
   if (['radio','checkbox','gridview','container'].includes(field.type)) keys.push('items')
   const [, classKey, styleKey] = targets[target]
   const props = field as unknown as Patch
-  const styles = useMemo(() => target === 'control' && field.style ? { ...field.styles, ...field.style } :
-    props[styleKey] as CSSProperties | undefined, [target, field, styleKey])
+  const isMark = target === 'required'
+  const { text, mark } = useMemo(() => markStyle(field.labelStyles), [field.labelStyles])
+  const styles = useMemo(() => isMark ? mark : target === 'label' ? text : target === 'control' && field.style ? { ...field.styles, ...field.style } :
+    props[styleKey] as CSSProperties | undefined, [target, field, styleKey, mark, text, isMark])
   const source = declarations(styles)
   const [draft, setDraft] = useState(source)
   const [error, report] = useState('')
   useEffect(() => { setDraft(source); report('') }, [source, target])
   const dirty = source !== draft
+  function saveStyle(value: CSSProperties) {
+    const next = isMark ? combineLabel(text, value) : target === 'label' ? combineLabel(value, mark) : value
+    apply({ [styleKey]: Object.keys(next).length ? next : undefined, ...(target === 'control' ? { style: undefined } : {}) })
+  }
   function commit() {
     try {
       const parsed = inlineStyle(draft, styles)
-      apply({ [styleKey]: Object.keys(parsed).length ? parsed : undefined, ...(target === 'control' ? { style: undefined } : {}) })
+      saveStyle(parsed)
       setDraft(declarations(parsed)); report('')
     } catch (e) { report(e instanceof Error ? t(e.message) : t('Invalid CSS')) }
   }
@@ -108,10 +116,11 @@ export function Appearance({ field, classes, apply, preview, initialTarget, expa
         {keys.map(key => <option key={key} value={key}>{t(targets[key][0])}</option>)}
       </Select>
     </label>
-    <ClassInput key={target} classes={classes} value={String(props[classKey] ?? '')}
-      change={value => apply({ [classKey]: value || undefined })} />
+    <ClassInput key={target} classes={classes} value={String((isMark ? field.classNames?.required : props[classKey]) ?? '')}
+      change={value => apply(isMark ? { classNames: { ...field.classNames, required: value || undefined } } : { [classKey]: value || undefined })} />
     {preview && <Button variant="outline" size="sm" disabled={dirty} onClick={() => preview(target)}>{t('Edit with preview')}</Button>}
-    <details className="fb-declarations" open={visible} onToggle={e => show(e.currentTarget.open)}>
+    <VisualStyle key={'style-' + target} styles={styles} disabled={dirty} mark={isMark} change={saveStyle} />
+    {!isMark && <details className="fb-declarations" open={visible} onToggle={e => show(e.currentTarget.open)}>
       <summary>{t('Inline CSS')}<ChevronDown size={16} /></summary>
       <p>{t('Enter declarations, for example color: navy;')}</p>
       {visible && <CssInput inline key={target} label={t('CSS declarations')} value={draft} change={v => { setDraft(v); report('') }} />}
@@ -120,6 +129,6 @@ export function Appearance({ field, classes, apply, preview, initialTarget, expa
         <Button variant="outline" size="sm" disabled={!dirty} onClick={() => { setDraft(source); report('') }}>{t('Discard edits')}</Button>
         <Button size="sm" disabled={!dirty} onClick={commit}><Check />{t('Apply CSS')}</Button>
       </div>
-    </details>
+    </details>}
   </>
 }

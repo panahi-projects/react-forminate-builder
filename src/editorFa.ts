@@ -1,4 +1,8 @@
 export const editorFa = {
+  'Visual styles': 'تنظیمات ظاهری', 'Required mark': 'ستارهٔ الزامی', Color: 'رنگ', 'Pick color': 'انتخاب رنگ', 'Font size': 'اندازهٔ قلم', 'Font weight': 'ضخامت قلم',
+  Alignment: 'تراز متن', Padding: 'فاصلهٔ داخلی', Margin: 'فاصلهٔ بیرونی', Top: 'بالا', Right: 'راست', Bottom: 'پایین', Left: 'چپ', Default: 'پیش‌فرض',
+  start: 'ابتدا', center: 'وسط', end: 'انتها', justify: 'دوطرفه', static: 'عادی', relative: 'نسبی', absolute: 'مطلق', sticky: 'چسبان',
+  'Enter pixels or CSS units. Clear a value to reset it.': 'عدد برحسب پیکسل یا مقدار با واحد CSS وارد کنید. برای بازنشانی، مقدار را پاک کنید.',
   'Edit with preview': 'ویرایش با پیش‌نمایش', 'Option content': 'محتوای گزینه',
   Files: 'فایل‌ها', Element: 'المان', Theme: 'پوسته', 'Design system': 'سیستم طراحی', 'Custom classes': 'کلاس‌های سفارشی',
   'Use default styles': 'استایل پیش‌فرض', 'All types': 'همهٔ انواع', 'Theme slot': 'بخش پوسته', 'Add a field first.': 'ابتدا یک فیلد اضافه کنید.',
