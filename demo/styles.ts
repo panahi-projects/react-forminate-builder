@@ -1,3 +1,4 @@
+import 'virtual:demo-themes.css'
 import { useMemo, useState } from 'react'
 import type { StyleLibrary, StyleFile } from '../src/index.js'
 
