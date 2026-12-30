@@ -176,7 +176,8 @@
 .fb-rule .fb-tabs .fb-button { padding-inline: 3px; font-size: 12px; white-space: normal }
 .fb-rule-actions { display: flex; gap: 4px; flex-wrap: wrap }
 .fb-delay { display: grid; gap: 7px }
-.fb-delay .fb-step { flex-wrap: wrap; gap: 4px }
+.fb-delay-options { display: flex; flex-wrap: wrap; gap: 6px }
+.fb-delay-options .fb-button { flex: 1 0 auto; min-height: 30px; white-space: nowrap }
 .fb-delay small { color: var(--fb-body) }
 .fb-delay button[aria-pressed=true] { background: var(--fb-lilac); color: var(--fb-hover) }
 .fb-actions { gap: 10px; padding: 20px var(--fb-pad) 0; justify-content: flex-end }

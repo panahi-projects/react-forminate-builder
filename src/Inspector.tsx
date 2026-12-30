@@ -377,7 +377,7 @@ function Delay({ value, inherited, change, form }: {
     <small>{t(form ? 'Default for fields without an override.' : 'Leave blank to inherit the form delay.')}
       {' '}{t('Current delay: {ms} ms.', { ms: value ?? inherited ?? 500 })}</small>
     <p>{t('Wait after the last edit before revalidating and refreshing dependent options. Typing and change handlers stay immediate.')}</p>
-    <div className="fb-step">
+    <div className="fb-delay-options">
       {[0, 300, 500].map(ms => <Button key={ms} variant="outline" size="xs" aria-pressed={value === ms}
         onClick={() => change(ms)}>{ms ? number(ms) : t('No delay')}</Button>)}
       <Button size="xs" variant="ghost" onClick={() => change()}>{t('Reset')}</Button>

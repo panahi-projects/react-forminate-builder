@@ -30,6 +30,7 @@ export async function testStudio(page) {
   await button('Build').click()
   await button('Edit Email address').click()
   await section('Advanced')
+  assert.ok(await page.locator('.fb-delay button').evaluateAll(nodes => nodes.length === 4 && nodes.every(b => b.scrollWidth <= b.clientWidth + 1)))
   await button('300').click()
   assert.equal((await schema()).fields[2].debounce, 300)
   await button('No delay').click()
