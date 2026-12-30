@@ -1,4 +1,12 @@
 export const editorFa = {
+  Styles: 'استایل‌ها', 'Style sheets': 'فایل‌های CSS', 'CSS editor': 'ویرایشگر CSS', 'Edit CSS': 'ویرایش CSS',
+  Project: 'پروژه', 'This form': 'این فرم', 'New file': 'فایل جدید', 'Import CSS': 'ورود CSS',
+  'CSS files': 'فایل‌های CSS', 'File name': 'نام فایل', 'Enable stylesheet': 'فعال کردن استایل',
+  'Delete file': 'حذف فایل', 'Confirm deletion': 'تأیید حذف', 'Could not read the CSS files.': 'خواندن فایل‌های CSS ناموفق بود.',
+  'Shared by forms in this project.': 'بین فرم‌های این پروژه مشترک است.',
+  'Applied after the shared styles, only to this form.': 'پس از استایل‌های مشترک، فقط روی این فرم اعمال می‌شود.',
+  'Create a stylesheet or import CSS files to start.': 'برای شروع فایل CSS بسازید یا فایل‌های خود را وارد کنید.',
+  '{count} CSS classes': '{count} کلاس CSS', 'External resources and unsupported rules are skipped.': 'منابع خارجی و قواعد پشتیبانی‌نشده اعمال نمی‌شوند.',
   Events: 'رویدادها', Event: 'رویداد', Action: 'عملیات', 'Remove action': 'حذف عملیات', Unavailable: 'در دسترس نیست',
   'Choose a function': 'انتخاب تابع', 'HTML attributes': 'ویژگی‌های HTML', 'Attribute name': 'نام ویژگی', 'Add attribute': 'افزودن ویژگی',
   'Choose an unused attribute or a data-* or aria-* name.': 'یک ویژگی جدید یا نامی با پیشوند data- یا aria- انتخاب کنید.',

@@ -9,7 +9,9 @@ import '../src/history.css'
 import '../src/i18n.css'
 import '../src/canvas.css'
 import '../src/compact.css'
+import '../src/studio.css'
 import './compact.css'
+import { useDemoStyles } from './styles.js'
 
 const storageKey = 'forminate-demo-compact-v1'
 const sizes = { 1024: Monitor, 760: Tablet, 390: Smartphone }
@@ -38,6 +40,7 @@ function CompactDemo() {
   const [width, setWidth] = useState(1024)
   const [saved, setSaved] = useState(initialForm)
   const [draft, setDraft] = useState(saved)
+  const styles = useDemoStyles(draft.formId)
   const fa = locale === 'fa'
   return <section className="compact-demo" lang={locale} dir={fa ? 'rtl' : 'ltr'}>
     <header>
@@ -52,7 +55,7 @@ function CompactDemo() {
         </button>)}
     </div>
     <div className="demo-host" style={{ maxWidth: width }}>
-      <FormBuilder compact locale={locale} onLocaleChange={setLocale} value={draft} onChange={setDraft}
+      <FormBuilder {...styles} compact locale={locale} onLocaleChange={setLocale} value={draft} onChange={setDraft}
         onSave={schema => {
           localStorage.setItem(storageKey, JSON.stringify(schema))
           setSaved(schema)

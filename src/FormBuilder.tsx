@@ -4,7 +4,7 @@ import { useEffect, useMemo, useRef, useState, type DragEvent, type KeyboardEven
 import { validateSchema } from 'react-forminate'
 import {
   Check, ChevronDown, CloudCheck, CodeXml, Copy, Download, Ellipsis, Eye, FileJson, FilePlus2, Grid3X3,
-  Minus, Monitor, PanelsTopLeft, PanelLeftClose, PanelLeftOpen, PanelRightClose, PanelRightOpen, Shapes,
+  Minus, Monitor, Palette, PanelsTopLeft, PanelLeftClose, PanelLeftOpen, PanelRightClose, PanelRightOpen, Shapes,
   Pencil, Plus, Redo2, RotateCcw, Save, Search, Settings2, SlidersHorizontal, Smartphone, Tablet, Undo2, Upload, X,
 } from 'lucide-react'
 import { useHistory, HistoryButton, DeletionToast, type Snapshot } from './history.js'
@@ -15,11 +15,15 @@ import { Canvas } from './Canvas.js'
 import { catalog, makeField, toolFor, type CustomTool } from './catalog.js'
 import { FormRenderer, type FormRendererProps } from './FormRenderer.js'
 import { Inspector } from './Inspector.js'
+import { StyleStudio } from './StyleStudio.js'
+import { emptyLibrary, type StyleLibrary, type StyleFile } from './styleLibrary.js'
 import { columnsOf, createForm, duplicate, insert, isParent, offlineSchema, placements, readSchema,
   uniqueId, type Destination, type Field, type Schema } from './schema.js'
 import { Button, DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger, IconButton, Input, MenuHost, Textarea } from './ui.js'
 
 export interface FormBuilderProps {
+  styleSheets?: StyleLibrary
+  onStyleSheetsChange?: (library: StyleLibrary, formId: string) => void
   fieldActions?: FormRendererProps['fieldActions']
   /** Fit the editor to its parent and share one panel between tools and properties. */
   compact?: boolean
@@ -46,9 +50,9 @@ export interface FormBuilderProps {
   saveStatus?: string
 }
 
-type Mode = 'Build' | 'Preview' | 'Code'
+type Mode = 'Build' | 'Styles' | 'Preview' | 'Code'
 type DragSource = { type: string } | { id: string }
-const modes = { Build: PanelsTopLeft, Preview: Eye, Code: CodeXml }
+const modes = { Build: PanelsTopLeft, Styles: Palette, Preview: Eye, Code: CodeXml }
 const devices = { Desktop: Monitor, Tablet, Mobile: Smartphone }
 const serialize = (schema: Schema) => JSON.stringify(schema, null, 2)
 
@@ -114,7 +118,7 @@ export function FormBuilder(props: FormBuilderProps) {
   </I18nProvider>
 }
 
-function Editor({ compact, gallery, onLocaleChange, value, defaultValue, onChange, onSave, onExport, defaultSelectedField, fieldActions, previewProps,
+function Editor({ compact, gallery, onLocaleChange, value, defaultValue, onChange, onSave, onExport, defaultSelectedField, fieldActions, previewProps, styleSheets, onStyleSheetsChange,
   enablePreviewRequests, showPreviewValues, customTools = [], customTypes = [], headerArt, brand, className = '', saveStatus }: FormBuilderProps) {
   const { t, number, locale, dir } = useI18n()
   function blankForm() {
@@ -123,6 +127,17 @@ function Editor({ compact, gallery, onLocaleChange, value, defaultValue, onChang
   }
   const [internal, setInternal] = useState<Schema>(defaultValue ?? blankForm)
   const schema = value ?? internal
+  const [project, setProject] = useState<StyleFile[]>([])
+  const [local, setLocal] = useState(new Map<string, StyleFile[]>())
+  const library = useMemo(() => styleSheets ?? { project, form: local.get(schema.formId) ?? emptyLibrary.form },
+    [styleSheets, project, local, schema.formId])
+  function changeLibrary(next: StyleLibrary) {
+    if (!styleSheets) {
+      setProject(next.project)
+      setLocal(previous => new Map(previous).set(schema.formId, next.form))
+    }
+    onStyleSheetsChange?.(next, schema.formId)
+  }
   const [id, setId] = useState<string | null>(defaultSelectedField ?? null)
   const [formTab, setFormTab] = useState(!id)
   const [mode, setMode] = useState<Mode>('Build')
@@ -394,7 +409,7 @@ function Editor({ compact, gallery, onLocaleChange, value, defaultValue, onChang
           <IconButton title={t('Show toolbox')} className="fb-show-left" onClick={() => panel('left', true)}><PanelLeftOpen /></IconButton>
           <IconButton title={t('Show properties')} className="fb-show-right" onClick={() => panel('right', true)}><PanelRightOpen /></IconButton>
         </>)}
-        {mode !== 'Code' && (!compact || !build) && <div className="fb-stage-tools">
+        {(mode === 'Preview' || (build && !compact)) && <div className="fb-stage-tools">
           <div className="fb-float">
             {(Object.keys(devices) as (keyof typeof devices)[]).map(name => {
               const Icon = devices[name]
@@ -409,7 +424,9 @@ function Editor({ compact, gallery, onLocaleChange, value, defaultValue, onChang
             </>}
           </div>
         </div>}
-        {mode === 'Code' ? <div className="fb-code">
+        {mode === 'Styles' ? <StyleStudio key={schema.formId} library={library} change={changeLibrary}>
+          <FormRenderer formData={offlineSchema(schema)} styleSheets={library} headerArt={showArt} />
+        </StyleStudio> : mode === 'Code' ? <div className="fb-code">
           <div className="fb-line"><h2>{t('Form JSON')}</h2><IconButton title={t('Copy JSON')} onClick={() => copyJson(draft)}><Copy /></IconButton></div>
           <Textarea dir="ltr" spellCheck={false} aria-label={t('Form JSON')} value={draft} onChange={e => { setDraft(e.target.value); setCodeError('') }} />
           {codeError && <p role="alert">{codeError}</p>}
@@ -432,7 +449,7 @@ function Editor({ compact, gallery, onLocaleChange, value, defaultValue, onChang
               drag={(e, id) => drag(e, { id })} drop={drop} dragging={dragging} tools={tools} add={add} resizeField={edit} duplicate={copy} erase={erase}
               row={n => add('container', { parent: null, index: schema.fields.length }, n)} chooseTool={focusToolbox} guides={guides} /> :
               errors.length ? <p>{t('Correct the schema before previewing it.')}</p> :
-              <Preview key={schema.formId} schema={schema} art={showArt} enabled={enablePreviewRequests} previewProps={{ fieldActions, ...previewProps }} showValues={showPreviewValues} />}
+              <Preview key={schema.formId} schema={schema} art={showArt} enabled={enablePreviewRequests} previewProps={{ fieldActions, styleSheets: library, ...previewProps }} showValues={showPreviewValues} />}
           </div>
         </div>}
       </div>

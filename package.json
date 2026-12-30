@@ -42,15 +42,21 @@
     "react-forminate": "^1.3.1"
   },
   "dependencies": {
+    "@codemirror/lang-css": "^6.3.1",
+    "@codemirror/state": "^6.7.6",
+    "@codemirror/view": "^6.44.5",
     "@radix-ui/react-dropdown-menu": "^2.3.1",
     "@radix-ui/react-slot": "^1.5.4",
     "@radix-ui/react-switch": "^1.4.6",
     "class-variance-authority": "^0.7.1",
     "clsx": "^2.1.1",
+    "codemirror": "^6.0.2",
+    "css-tree": "^3.2.1",
     "lucide-react": "^0.525.0"
   },
   "devDependencies": {
     "@fontsource-variable/inter": "^5.2.5",
+    "@types/css-tree": "^3.2.0",
     "@types/react": "^19.2.0",
     "@types/react-dom": "^19.2.0",
     "playwright-core": "^1.66.1",

@@ -3,11 +3,13 @@ import { createRoot } from 'react-dom/client'
 import '@fontsource-variable/inter/index.css'
 import { FormBuilder, createForm, readSchema, type FieldActions, type Schema, type GalleryForm, type Locale } from '../src/index.js'
 import { rating } from './rating.js'
+import { useDemoStyles } from './styles.js'
 import 'react-forminate/styles.css'
 import '../src/styles.css'
 import '../src/history.css'
 import '../src/i18n.css'
 import '../src/canvas.css'
+import '../src/studio.css'
 
 const fieldActions: FieldActions = {
   selectText: {
@@ -77,6 +79,7 @@ async function loadFeedback(signal: AbortSignal) {
 
 function Demo() {
   const [schema, setSchema] = useState(initial)
+  const styles = useDemoStyles(schema.formId)
   const [locale, setLocale] = useState<Locale>('en')
   const [library, setLibrary] = useState(readLibrary)
   const [status, setStatus] = useState('Draft')
@@ -96,7 +99,7 @@ function Demo() {
     setStatus(status === 'saved' ? 'Saved' : 'Draft')
   }
 
-  return <FormBuilder className="demo" value={schema} defaultSelectedField="email" saveStatus={status} showPreviewValues
+  return <FormBuilder {...styles} className="demo" value={schema} defaultSelectedField="email" saveStatus={status} showPreviewValues
     locale={locale} onLocaleChange={setLocale} gallery={gallery} fieldActions={fieldActions}
     customTools={[locale === 'fa' ? { ...rating, name: 'امتیاز' } : rating]}
     headerArt={schema.formId === 'contact' ? <Plane /> : undefined}

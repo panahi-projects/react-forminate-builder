@@ -1,0 +1,45 @@
+.fb-root .fb-top { grid-template-columns: minmax(0, 1fr) auto minmax(max-content, 1fr) }
+.fb-studio { display: grid; flex: 1; min-height: 0; grid-template-columns: 244px minmax(320px, 1fr) minmax(0, 1.25fr); grid-template-rows: minmax(0, 1fr) }
+.fb-studio > div { padding: 16px; min-width: 0; overflow: auto; overscroll-behavior: contain }
+.fb-files,.fb-studio-edit { display: flex; flex-direction: column; gap: 14px; background: var(--fb-white); border-inline-end: 1px solid var(--fb-line) }
+.fb-files .fb-tabs .fb-button { padding-inline: 5px; font-size: 12px }
+.fb-files p,.fb-studio-edit p { font-size: 12px; color: var(--fb-muted) }
+.fb-file-actions,.fb-file-list { display: flex; gap: 6px }
+.fb-file-actions { align-items: center; justify-content: space-between }
+.fb-file-actions .fb-switch { flex-shrink: 0 }
+.fb-file-list { flex-direction: column }
+.fb-file-list .fb-button { justify-content: start }
+.fb-file-list .fb-button[aria-pressed=true] { background: var(--fb-lilac); color: var(--fb-hover) }
+.fb-file-list bdi { text-overflow: ellipsis; overflow: hidden }
+.fb-css-empty { flex: 1; display: grid; align-content: center; justify-items: center; padding: 24px; gap: 12px; text-align: center; border: 1px dashed var(--fb-input); border-radius: var(--fb-r); color: var(--fb-muted) }
+.fb-css-empty svg { color: var(--fb-accent) }
+.fb-css-editor { flex: 1; min-height: 165px; min-width: 0; border: 1px solid var(--fb-input); border-radius: var(--fb-r); position: relative; text-align: left; font-size: 13px }
+.fb-css-editor .cm-editor { position: absolute; inset: 0; border-radius: inherit; overflow: hidden }
+.fb-css-editor .cm-editor.cm-focused { outline: 1px solid var(--fb-accent); box-shadow: var(--fb-ring) }
+.fb-css-editor .cm-editor .cm-scroller { overflow: auto; overscroll-behavior: contain }
+.fb-css-editor .cm-gutters { background: var(--fb-soft); border-color: var(--fb-line) }
+.fb-css-editor .cm-activeLine,.fb-css-editor .cm-activeLineGutter { background: var(--fb-lilac) }
+.fb-studio-preview > .fb-line { margin: 0 auto 14px; max-width: 704px }
+.fb-studio .fb-sheet { padding: 24px }
+.fb-studio .fb-studio-toggle { display: none }
+@container builder (width <= 1100px) {
+  .fb-root:not([data-compact]) .fb-top { grid-template-columns: minmax(0, 1fr) auto; gap: 6px; padding: 8px 12px }
+  .fb-root:not([data-compact]) .fb-top .fb-tabs { grid-row: 2; grid-column: 1/-1; justify-self: center; width: min(410px,100%) }
+}
+@container builder (width <= 960px) {
+  .fb-studio { grid-template-columns: 238px minmax(0, 1fr) }
+  .fb-studio .fb-studio-toggle { display: inline-flex }
+  .fb-studio[data-preview=false] .fb-studio-preview,.fb-studio[data-preview=true] .fb-studio-edit { display: none }
+}
+@container builder (width <= 620px) {
+  .fb-studio { grid-template-columns: minmax(0,1fr); grid-template-rows: auto minmax(0,1fr) }
+  .fb-studio > div { padding: 10px; gap: 8px }
+  .fb-files { max-height: 158px; border-bottom: 1px solid var(--fb-line) }
+  .fb-files > h2,.fb-files > p:not([role=alert]) { display: none }
+  .fb-file-actions { justify-content: start }
+  .fb-file-list { flex-flow: row nowrap; overflow-x: auto; flex-shrink: 0 }
+  .fb-root:not([data-compact]) .fb-top .fb-tabs .fb-button { padding-inline: 3px; gap: 3px; font-size: 12px }
+}
+@container builder (width <= 370px) {
+  .fb-root:not([data-compact]) .fb-top .fb-tabs .fb-button svg { display: none }
+}
