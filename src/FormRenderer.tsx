@@ -2,10 +2,12 @@
 
 import { Component, useMemo, type CSSProperties, type ReactNode } from 'react'
 import { DynamicForm, type DynamicFormType } from 'react-forminate'
+import { bindActions, type FieldActions } from './FieldBehavior.js'
 import type { Schema } from './schema.js'
 import { I18nProvider, useI18n, type Locale, type Messages } from './i18n.js'
 
 export interface FormRendererProps extends DynamicFormType {
+  fieldActions?: FieldActions
   locale?: Locale
   messages?: Messages
   headerArt?: ReactNode
@@ -40,9 +42,9 @@ export function FormRenderer({ locale, messages, ...props }: FormRendererProps) 
   </I18nProvider>
 }
 
-function RenderedForm({ headerArt, className = '', configure, formData, allowedOrigins = [], ...props }: FormRendererProps) {
+function RenderedForm({ headerArt, className = '', configure, formData, fieldActions, allowedOrigins = [], ...props }: FormRendererProps) {
   const { t, dir, locale } = useI18n()
-  const schema = useMemo(() => configure ? configure(formData) : formData, [configure, formData])
+  const schema = useMemo(() => bindActions(configure ? configure(formData) : formData, fieldActions), [configure, formData, fieldActions])
   const layout = schema.options?.layout
   const rowGap = layout?.layoutType === 'grid' ? layout.layoutConfig?.rowGap : undefined
   const style = { '--fb-validation-gap': rowGap || '0px', '--fb-file-label': JSON.stringify(t('Choose file')) } as CSSProperties

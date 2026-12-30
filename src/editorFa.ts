@@ -1,4 +1,9 @@
 export const editorFa = {
+  Events: 'رویدادها', Event: 'رویداد', Action: 'عملیات', 'Remove action': 'حذف عملیات', Unavailable: 'در دسترس نیست',
+  'Choose a function': 'انتخاب تابع', 'HTML attributes': 'ویژگی‌های HTML', 'Attribute name': 'نام ویژگی', 'Add attribute': 'افزودن ویژگی',
+  'Choose an unused attribute or a data-* or aria-* name.': 'یک ویژگی جدید یا نامی با پیشوند data- یا aria- انتخاب کنید.',
+  'Register fieldActions in the host application to connect functions.': 'برای اتصال تابع‌ها، fieldActions را در برنامهٔ میزبان ثبت کنید.',
+  'Only function names are saved. Register the same actions on the renderer.': 'فقط نام تابع‌ها ذخیره می‌شود. همان عملیات را در نمایش‌دهندهٔ فرم ثبت کنید.',
   'Default for fields without an override.': 'مقدار پیش‌فرض برای فیلدهایی که تأخیر اختصاصی ندارند.',
   'Leave blank to inherit the form delay.': 'برای استفاده از تأخیر فرم، خالی بگذارید.',
   'Current delay: {ms} ms.': 'تأخیر فعلی {ms} میلی‌ثانیه است.',

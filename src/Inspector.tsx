@@ -6,6 +6,7 @@ import { changeColumns, clamp, columnsOf, isParent, nestedColumns, placements, r
   setOptions, update, validId, type Field, type Patch, type Placement, type Schema } from './schema.js'
 import { Button, IconButton, Input, Section, Select, Switch, Textarea } from './ui.js'
 import { useI18n } from './i18n.js'
+import { Attributes, EventSettings, type FieldActions } from './FieldBehavior.js'
 
 type Edit = (schema: Schema, id?: string | null, group?: string) => void
 type Apply = (patch: Patch) => void
@@ -236,6 +237,7 @@ function ApiOptions({ field, apply }: { field: Field; apply: Apply }) {
 }
 
 interface InspectorProps {
+  fieldActions?: FieldActions
   schema: Schema
   selected?: Placement
   tools: Tool[]
@@ -246,7 +248,7 @@ interface InspectorProps {
   code: () => void
 }
 
-export function Inspector({ schema, selected, tools, edit, move, copy, erase, code }: InspectorProps) {
+export function Inspector({ schema, selected, tools, edit, move, copy, erase, code, fieldActions }: InspectorProps) {
   const { t, number } = useI18n()
   if (!selected) return <FormSettings schema={schema} edit={edit} code={code} />
   const { field, columns, parent, index, count } = selected
@@ -337,6 +339,8 @@ export function Inspector({ schema, selected, tools, edit, move, copy, erase, co
           fallback={!i} value={prop(field, key)} change={v => apply({ [key]: v })} />)}
     </Section>
     {(choices.includes(type) || type === 'gridview') && <ApiOptions field={field} apply={apply} />}
+    {(inputs.includes(type) || ['file','select','button'].includes(type)) && <Attributes key={type} field={field} apply={apply} />}
+    {(dataField || type === 'button') && <EventSettings key={'events-' + type} field={field} actions={fieldActions} apply={apply} />}
     <Section title="Advanced">
       {type === 'checkbox' && !prop(field, 'options') ?
         <Toggle label="Checked by default" value={field._defaultValue === (prop(field, 'singlePositiveAnswerValue') ?? true)}

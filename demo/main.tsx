@@ -1,13 +1,25 @@
 import { useState } from 'react'
 import { createRoot } from 'react-dom/client'
 import '@fontsource-variable/inter/index.css'
-import { FormBuilder, createForm, readSchema, type Schema, type GalleryForm, type Locale } from '../src/index.js'
+import { FormBuilder, createForm, readSchema, type FieldActions, type Schema, type GalleryForm, type Locale } from '../src/index.js'
 import { rating } from './rating.js'
 import 'react-forminate/styles.css'
 import '../src/styles.css'
 import '../src/history.css'
 import '../src/i18n.css'
 import '../src/canvas.css'
+
+const fieldActions: FieldActions = {
+  selectText: {
+    onCustomFocus: e => e.target.select?.(),
+    onCustomClick: e => e.target.select?.(),
+  },
+  highlightChange: {
+    onCustomChange: e => {
+      if (e.target instanceof HTMLElement) e.target.style.backgroundColor = 'var(--fb-lilac)'
+    },
+  },
+}
 
 const example: Schema = {
   ...createForm(),
@@ -85,7 +97,7 @@ function Demo() {
   }
 
   return <FormBuilder className="demo" value={schema} defaultSelectedField="email" saveStatus={status} showPreviewValues
-    locale={locale} onLocaleChange={setLocale} gallery={gallery}
+    locale={locale} onLocaleChange={setLocale} gallery={gallery} fieldActions={fieldActions}
     customTools={[locale === 'fa' ? { ...rating, name: 'امتیاز' } : rating]}
     headerArt={schema.formId === 'contact' ? <Plane /> : undefined}
     onSave={next => storeForm(next, 'saved')}

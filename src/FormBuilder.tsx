@@ -20,6 +20,7 @@ import { columnsOf, createForm, duplicate, insert, isParent, offlineSchema, plac
 import { Button, DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger, IconButton, Input, MenuHost, Textarea } from './ui.js'
 
 export interface FormBuilderProps {
+  fieldActions?: FormRendererProps['fieldActions']
   /** Fit the editor to its parent and share one panel between tools and properties. */
   compact?: boolean
   locale?: Locale
@@ -113,7 +114,7 @@ export function FormBuilder(props: FormBuilderProps) {
   </I18nProvider>
 }
 
-function Editor({ compact, gallery, onLocaleChange, value, defaultValue, onChange, onSave, onExport, defaultSelectedField, previewProps,
+function Editor({ compact, gallery, onLocaleChange, value, defaultValue, onChange, onSave, onExport, defaultSelectedField, fieldActions, previewProps,
   enablePreviewRequests, showPreviewValues, customTools = [], customTypes = [], headerArt, brand, className = '', saveStatus }: FormBuilderProps) {
   const { t, number, locale, dir } = useI18n()
   function blankForm() {
@@ -431,7 +432,7 @@ function Editor({ compact, gallery, onLocaleChange, value, defaultValue, onChang
               drag={(e, id) => drag(e, { id })} drop={drop} dragging={dragging} tools={tools} add={add} resizeField={edit} duplicate={copy} erase={erase}
               row={n => add('container', { parent: null, index: schema.fields.length }, n)} chooseTool={focusToolbox} guides={guides} /> :
               errors.length ? <p>{t('Correct the schema before previewing it.')}</p> :
-              <Preview key={schema.formId} schema={schema} art={showArt} enabled={enablePreviewRequests} previewProps={previewProps} showValues={showPreviewValues} />}
+              <Preview key={schema.formId} schema={schema} art={showArt} enabled={enablePreviewRequests} previewProps={{ fieldActions, ...previewProps }} showValues={showPreviewValues} />}
           </div>
         </div>}
       </div>
@@ -446,7 +447,7 @@ function Editor({ compact, gallery, onLocaleChange, value, defaultValue, onChang
           <Button variant="ghost" aria-pressed={formTab || !selected} onClick={() => setFormTab(true)}><Settings2 />{t('Form')}</Button>
         </div>
         <div className="fb-inspect" key={formTab ? 'form' : 'field-' + id}>
-          <Inspector schema={schema} selected={formTab ? undefined : selected} tools={tools} edit={edit} move={move}
+          <Inspector schema={schema} selected={formTab ? undefined : selected} tools={tools} edit={edit} move={move} fieldActions={fieldActions}
             copy={copy} erase={erase} code={() => switchMode('Code')} />
         </div>
       </aside>}
