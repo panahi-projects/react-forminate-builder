@@ -1,0 +1,13 @@
+export function PaperPlane() {
+  return <svg viewBox="0 0 170 82" fill="none" xmlns="http://www.w3.org/2000/svg">
+    <path d="M2 62c22 8 52 3 55-13 3-17-20-15-17 1 4 22 47 23 69-2" stroke="#a48cf9" strokeWidth="1.7" strokeLinecap="round" strokeDasharray="4 5"/>
+    <path d="M78 26 150 7l-30 60-13-24z" fill="#ab95ff"/>
+    <path d="m105 35 45-28-30 60-7-25z" fill="#7350ee"/>
+    <path d="m105 35 2 19 7-12 36-35z" fill="#4931ba"/>
+    <path d="m107 54 7-12 6 8z" fill="#9475fe"/>
+    <path d="M114 42 150 7l-19 52z" fill="#815cff"/>
+    <path d="M72 4q.8 7 7 8-6 1-7 8-1-7-7-8 6-1 7-8Zm80 46q1 6 6 7-5 1-6 7-1-6-6-7 5-1 6-7Z" fill="#bba7ff"/>
+    <circle cx="87" cy="49" r="2.1" fill="#9674ff"/>
+    <circle cx="163" cy="29" r="2.4" fill="#d2c4ff"/>
+  </svg>
+}

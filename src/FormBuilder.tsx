@@ -13,6 +13,8 @@ import { FormSource, Gallery, type FormLoader, type GalleryForm } from './docume
 import { editorFa } from './editorFa.js'
 import { Canvas } from './Canvas.js'
 import { catalog, makeField, toolFor, type CustomTool } from './catalog.js'
+import { createFormBundle, type FormBundle } from './bundle.js'
+import { PaperPlane } from './PaperPlane.js'
 import { FormRenderer, type FormRendererProps } from './FormRenderer.js'
 import { Inspector } from './Inspector.js'
 import type { Target } from './Appearance.js'
@@ -40,13 +42,14 @@ export interface FormBuilderProps {
   gallery?: readonly GalleryForm[]
   defaultSelectedField?: string
   onChange?: (schema: Schema) => void
-  onSave?: (schema: Schema) => void | Promise<void>
-  onExport?: (schema: Schema) => void
+  onSave?: (schema: Schema, bundle: FormBundle) => void | Promise<void>
+  onExport?: (schema: Schema, bundle: FormBundle) => void
   previewProps?: Omit<FormRendererProps, 'formData' | 'headerArt'>
   enablePreviewRequests?: boolean
   showPreviewValues?: boolean
   customTools?: CustomTool[]
   customTypes?: string[]
+  headerArtId?: string
   headerArt?: ReactNode
   brand?: ReactNode
   className?: string
@@ -122,7 +125,7 @@ export function FormBuilder(props: FormBuilderProps) {
 }
 
 function Editor({ compact, gallery, onLocaleChange, value, defaultValue, onChange, onSave, onExport, defaultSelectedField, fieldActions, previewProps, designSystems, styleSheets, onStyleSheetsChange,
-  enablePreviewRequests, showPreviewValues, customTools = [], customTypes = [], headerArt, brand, className = '', saveStatus }: FormBuilderProps) {
+  enablePreviewRequests, showPreviewValues, customTools = [], customTypes = [], headerArtId, headerArt, brand, className = '', saveStatus }: FormBuilderProps) {
   const { t, number, locale, dir } = useI18n()
   function blankForm() {
     const form = createForm()
@@ -285,21 +288,26 @@ function Editor({ compact, gallery, onLocaleChange, value, defaultValue, onChang
     } catch { announce('Clipboard unavailable. Select the JSON in Code to copy it.') }
   }
 
+  function snapshot() {
+    return createFormBundle(schema, library, locale, showArt ? headerArtId : undefined)
+  }
+
   async function save() {
     if (saving || !onSave) return
     setSaving(true)
-    try { await onSave(schema); announce('Form saved') }
+    try { await onSave(schema, snapshot()); announce('Form saved') }
     catch { announce('Could not save your form. Please try again.') }
     finally { setSaving(false) }
   }
 
-  function exportFile() {
+  function exportFile(portable = false) {
+    const bundle = snapshot()
     const link = document.createElement('a')
-    link.href = URL.createObjectURL(new Blob([serialize(schema)], { type: 'application/json' }))
-    link.download = (schema.formId.replace(/[^\p{L}\p{N}_-]/gu, '_') || 'form') + '.json'
+    link.href = URL.createObjectURL(new Blob([portable ? JSON.stringify(bundle, null, 2) : serialize(schema)], { type: 'application/json' }))
+    link.download = (schema.formId.replace(/[^\p{L}\p{N}_-]/gu, '_') || 'form') + (portable ? '.form.json' : '.json')
     link.click()
     setTimeout(() => URL.revokeObjectURL(link.href), 500)
-    onExport?.(schema)
+    onExport?.(schema, bundle)
   }
 
   function shortcuts(e: KeyboardEvent) {
@@ -320,7 +328,7 @@ function Editor({ compact, gallery, onLocaleChange, value, defaultValue, onChang
   }
 
   const match = (t: { type: string; name: string }) => (t.name + ' ' + t.type).toLowerCase().includes(query.trim().toLowerCase())
-  const showArt = schema.title || schema.description ? headerArt : undefined
+  const showArt = schema.title || schema.description ? headerArt ?? (headerArtId === 'paper-plane' ? <PaperPlane /> : undefined) : undefined
   const localeButton = onLocaleChange && <Button variant="ghost" size="xs" className="fb-locale" onClick={() => onLocaleChange(locale === 'fa' ? 'en' : 'fa')}>
     {locale === 'fa' ? 'English' : 'فارسی'}
   </Button>
@@ -370,7 +378,8 @@ function Editor({ compact, gallery, onLocaleChange, value, defaultValue, onChang
               <Button className="fb-export" disabled={dirty}><Download /> {t('Export')}<ChevronDown size={14} /></Button>}
           </DropdownMenuTrigger>
           <DropdownMenuContent>
-            <DropdownMenuItem disabled={!!errors.length} onSelect={exportFile}><FileJson />{t('Download JSON')}</DropdownMenuItem>
+            <DropdownMenuItem disabled={!!errors.length} onSelect={() => exportFile()}><FileJson />{t('Download JSON')}</DropdownMenuItem>
+            <DropdownMenuItem disabled={!!errors.length} onSelect={() => exportFile(true)}><Download />{t('Download form package')}</DropdownMenuItem>
             <DropdownMenuItem onSelect={() => copyJson(serialize(schema))}><Copy />{t('Copy JSON')}</DropdownMenuItem>
             <DropdownMenuItem onSelect={() => file.current?.click()}><Upload />{t('Import JSON')}</DropdownMenuItem>
             <DropdownMenuItem onSelect={() => reset.current?.showModal()}><FilePlus2 />{t('New form')}</DropdownMenuItem>

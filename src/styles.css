@@ -199,7 +199,7 @@
 .fb-scroll { overflow: auto; padding: 6px clamp(24px, 3.8cqw, 70px) 50px; min-height: 0; flex: 1 }
 .fb-sheet {
   width: 100%; max-width: 704px; margin-inline: auto; background-color: var(--fb-white);
-  border-radius: 16px; border: 1px solid var(--fb-line); padding: clamp(26px,2.7cqw,44px);
+  border-radius: 16px; border: 1px solid var(--fb-line); padding: clamp(21px, calc(9% - 23px), 40px);
   box-shadow: 0 5px 20px #242b5310, 0 1px 3px #242b5306;
   container: sheet / inline-size;
 }
@@ -342,6 +342,7 @@
   .fb-renderer .form-content > div[style*="grid"] > * { grid-column: 1 / -1 !important }
 }
 @container sheet (max-width: 435px) {
+  .fb-heading { margin-bottom: 26px }
   .fb-design > .fb-fields { grid-template-columns: minmax(0,1fr) !important }
   .fb-design > .fb-fields > .fb-cell { grid-column: 1 / -1 !important }
   .fb-heading h2 { font-size: 23px }
@@ -352,7 +353,6 @@
   .fb-top { padding-inline: 17px }
   .fb-saved { display: none }
   .fb-scroll { padding-inline: 22px }
-  .fb-sheet { padding: 28px }
   .fb-identity .fb-sep { margin-inline: 3px }
   .fb-tool { font-size: 12px; height: 70px }
 }
@@ -383,8 +383,7 @@
   .fb-float .fb-icon { width: 29px; height: 28px }
   .fb-float .fb-sep { margin-inline: 4px }
   .fb-scroll { padding-inline: 12px }
-  .fb-sheet,.fb-sheet[data-device] { padding: 24px 21px }
-  .fb-heading { margin-bottom: 26px }
+  .fb-sheet[data-device=Mobile] { padding: 24px 21px }
   .fb-buttons { gap: 0 }
   .fb-code { margin-block: 12px; padding: 12px }
 }

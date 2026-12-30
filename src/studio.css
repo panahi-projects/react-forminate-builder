@@ -83,3 +83,7 @@
 :where(.fb-renderer :is(.fb-ant,.fb-bootstrap,.fb-tailwind)) label > span[aria-hidden=true] { color: var(--rf-error); padding-inline-start: 2px }
 .fb-renderer .fb-native { --rf-primary: #0066cc; --rf-radius: 4px; --rf-height: 40px }
 .fb-renderer .fb-native .form-element { min-height: var(--rf-height); box-shadow: none }
+
+.fb-root.fb-portable { height: auto; min-height: 0; display: block; overflow: visible; background: transparent }
+.fb-portable,.fb-portable .fb-renderer { --fb-font: FBInter, "Inter Variable", Inter, sans-serif; --fb-font-fa: Tahoma, sans-serif }
+.fb-portable .fb-renderer { text-transform: none; word-spacing: normal; white-space: normal }

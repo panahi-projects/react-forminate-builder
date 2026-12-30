@@ -1,3 +1,4 @@
+import { readFile } from 'node:fs/promises'
 import assert from 'node:assert/strict'
 
 export async function testStudio(page) {
@@ -136,6 +137,31 @@ export async function testStudio(page) {
   await classes.fill('headline')
   await classes.press('Enter')
   assert.equal((await schema()).options.theme.classNames.label, 'form-label headline')
+  await button('Preview').click()
+  const visual = async selector => page.locator(selector).evaluate(e => {
+    const style = getComputedStyle(e)
+    return [style.width, style.height, style.color, style.padding, style.backgroundColor, style.borderRadius, style.fontSize, style.fontWeight]
+  })
+  const expected = await visual('.fb-renderer #email')
+  const art = await page.locator('.fb-art svg').evaluate(e => e.outerHTML)
+  await button('Save').click()
+  await button('Export').click()
+  const download = page.waitForEvent('download')
+  await page.getByRole('menuitem', { name: 'Download form package' }).click()
+  const file = await (await download).path()
+  const bundle = JSON.parse(await readFile(file))
+  assert.deepEqual(bundle, await page.evaluate(() => JSON.parse(localStorage.getItem('forminate-demo-bundle-v1'))))
+  assert.equal(bundle.headerArtId, 'paper-plane')
+  await page.goto(new URL('/render.html', page.url()).href, { waitUntil: 'networkidle' })
+  await page.addStyleTag({ content: 'input, label, h2 { display:none!important; font-size:46px!important; color:red!important } svg { visibility:hidden!important }' })
+  await page.locator('#email').waitFor()
+  assert.deepEqual(await visual('.fb-renderer #email'), expected)
+  assert.equal(await page.locator('.fb-art svg').evaluate(e => e.outerHTML), art)
+  assert.ok(await page.locator('.fb-art svg').isVisible())
+  await page.getByLabel('Open form package').setInputFiles(file)
+  await page.locator('#email').fill('demo@example.com')
+  assert.equal(await page.locator('#email').inputValue(), 'demo@example.com')
+  assert.equal(await page.locator('[role=alert]').count(), 0)
   await page.setViewportSize({ width: 390, height: 844 })
   await page.goto(new URL('/compact.html', page.url()).href, { waitUntil: 'networkidle' })
   await button('Styles').click()

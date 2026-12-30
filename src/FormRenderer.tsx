@@ -8,6 +8,7 @@ import type { Schema } from './schema.js'
 import { I18nProvider, useI18n, type Locale, type Messages } from './i18n.js'
 
 export interface FormRendererProps extends DynamicFormType {
+  nonce?: string
   styleSheets?: StyleLibrary
   fieldActions?: FieldActions
   locale?: Locale
@@ -44,7 +45,7 @@ export function FormRenderer({ locale, messages, ...props }: FormRendererProps) 
   </I18nProvider>
 }
 
-function ScopedStyles({ library }: { library: StyleLibrary }) {
+function ScopedStyles({ library, nonce }: { library: StyleLibrary; nonce?: string }) {
   const style = useRef<HTMLStyleElement>(null)
   useEffect(() => {
     const sheet = style.current?.sheet
@@ -55,17 +56,17 @@ function ScopedStyles({ library }: { library: StyleLibrary }) {
     } catch { return }
     return () => { if (sheet.cssRules.length) sheet.deleteRule(0) }
   }, [library])
-  return <style ref={style} />
+  return <style nonce={nonce} ref={style} />
 }
 
-function RenderedForm({ headerArt, className = '', configure, formData, fieldActions, styleSheets, allowedOrigins = [], ...props }: FormRendererProps) {
+function RenderedForm({ nonce, headerArt, className = '', configure, formData, fieldActions, styleSheets, allowedOrigins = [], ...props }: FormRendererProps) {
   const { t, dir, locale } = useI18n()
   const schema = useMemo(() => bindActions(configure ? configure(formData) : formData, fieldActions), [configure, formData, fieldActions])
   const layout = schema.options?.layout
   const rowGap = layout?.layoutType === 'grid' ? layout.layoutConfig?.rowGap : undefined
   const style = { '--fb-validation-gap': rowGap || '0px', '--fb-file-label': JSON.stringify(t('Choose file')) } as CSSProperties
   return <div className={'fb-renderer ' + className} style={style} lang={locale} dir={dir}>
-    {styleSheets && <ScopedStyles library={styleSheets} />}
+    {styleSheets && <ScopedStyles nonce={nonce} library={styleSheets} />}
     <Heading schema={schema} art={headerArt} />
     <Boundary schema={schema} errorText={t('This form could not render. Check the field settings and schema.')}>
       <DynamicForm {...props} allowedOrigins={allowedOrigins} formData={schema} />
