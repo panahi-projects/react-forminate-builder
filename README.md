@@ -53,6 +53,16 @@ In this support form, **Steps to reproduce** appears only for bug reports.
 
 Drag a field beside another to share a row. The drop preview shows how much space it will take. Use the side handles or **Field → Layout → Column span** to resize fields, including those inside groups and containers. **Code** shows the JSON and **Export** lets you download or copy it.
 
+You can also group conditions with **Match all**, **Match any** and **Negate**. Under **Field → Events**, choose functions registered by your app through `fieldActions`. Pass the same registry to `FormRenderer`.
+
+## Customize the form
+
+1. Open **Styles → Files** to import or edit CSS shared across your project or specific to the current form.
+2. Choose **Element** to style the field, label, help text or error. Type a class name for suggestions, or edit CSS declarations beside the live form.
+3. Open **Theme** to configure a design system. The demo loads Bootstrap and Tailwind CSS. In your app, include the CSS for the framework you use.
+
+Save the CSS files separately from the schema using `onStyleSheetsChange`. Pass the resulting `styleSheets` to both components. See the [integration guide](docs/integration.md#styles-files-and-design-systems) for custom presets, API callbacks and storage.
+
 ## Collect responses
 
 Pass the saved definition to `FormRenderer`. If your API returns JSON text, use `readSchema(text)` to parse and check it first. The example below posts the answers to an endpoint you provide.

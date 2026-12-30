@@ -113,6 +113,96 @@ export function configure(schema: Schema): Schema {
 }
 ```
 
+## Styles, files and design systems
+
+Open **Styles → Files** to create, rename, import, disable or remove CSS files. Choose **Project** for shared files and **This form** for overrides. Form files come last in the cascade. Enabled files supply class suggestions. Enter or Tab accepts a suggestion, Space adds the exact class you typed, and Backspace removes the last chip when the input is empty.
+
+In **Build → Field → Appearance**, select a part such as the label, help text, wrapper or error. Choose classes or open **Inline CSS** and enter declarations such as `color: navy; padding-inline: 8px;`. Click **Apply CSS** before changing elements. **Edit with preview** opens the selected part in **Styles → Element**. Build keeps its selection and drag controls independent of author CSS. Styles and Preview show the real form.
+
+The form JSON contains class names, inline styles and `options.theme`. Keep the CSS library alongside the schema. Without props the builder remembers files while mounted, keyed by form ID for local files. For persistence, provide both `styleSheets` and `onStyleSheetsChange`. Save the project list once per project and the form list separately for each stable form ID. Supply the same lists to the renderer.
+
+```tsx
+import { useState } from "react"
+import { FormBuilder, FormRenderer, type Schema, type StyleLibrary } from "react-forminate-builder"
+
+export function Designer({ initial, files }: { initial: Schema; files: StyleLibrary }) {
+  const [schema, setSchema] = useState(initial)
+  const [library, setLibrary] = useState(files)
+  const [editing, setEditing] = useState(true)
+
+  return <>
+    <button onClick={() => setEditing(!editing)}>{editing ? "View form" : "Edit form"}</button>
+    {editing
+      ? <FormBuilder value={schema} onChange={setSchema} styleSheets={library}
+          onStyleSheetsChange={(next, formId) => {
+            setLibrary(next)
+            // Persist next.project by project ID and next.form by formId in your storage.
+          }}
+          designSystems={{
+            Storefront: { classNames: { label: "shop-label", input: "shop-input" },
+              fields: { select: { input: "shop-select" } } }
+          }} />
+      : <FormRenderer formData={schema} styleSheets={library} />}
+  </>
+}
+```
+
+**Styles → Theme** applies a preset or edits individual class slots for all fields or a specific type. Presets replace the class mappings. Use Undo to restore the previous mapping. The Material Design preset provides CSS for the standard controls. Bootstrap and Tailwind use their actual classes. Include Bootstrap CSS or compile the Tailwind utility names from your theme in your app. Both are included in the demo only. For custom React controls use the upstream `FormThemeProvider` or the custom field registry.
+
+Use trusted CSS. Files use native CSS nesting and `@scope` in modern browsers. The editor skips external URLs, imports and unsupported rules such as font faces and keyframes. Load fonts, framework resets and external assets through the host. Selector scoping is not a security boundary. Inline styles accept declarations without selectors or `!important`. File edits use the code editor’s undo history and are separate from form history.
+
+## Events, attributes and conditions
+
+Use **Field → HTML attributes** for supported attributes, including `data-*` and `aria-*`. For behavior, pass an allowlist of named functions in `fieldActions`. Choose a supported event and its function under **Field → Events**. The JSON stores names under `field.meta.builderActions`. Unknown actions stay inactive. Register the same actions on the builder and renderer. Preview can run registered actions even when built-in preview requests are disabled. Provide read-only mock actions to the builder when needed.
+
+For example, register this hook’s result as `fieldActions` and select `lookupCustomer` for the `customer` field’s `onCustomChange`. The host owns the API, cancellation and display of results.
+
+```tsx
+import { useEffect, useState } from "react"
+import type { FieldActions } from "react-forminate-builder"
+
+function useCustomerActions(report: (matches: string[]) => void): FieldActions {
+  const [query, setQuery] = useState("")
+  useEffect(() => {
+    if (query.length < 2) {
+      report([])
+      return
+    }
+    const controller = new AbortController()
+    const timer = setTimeout(async () => {
+      try {
+        const response = await fetch("/api/customers?q=" + encodeURIComponent(query), {
+          signal: controller.signal
+        })
+        if (!response.ok) throw new Error("Lookup failed")
+        const data: unknown = await response.json()
+        if (!controller.signal.aborted && Array.isArray(data)) {
+          report(data.filter((name): name is string => typeof name === "string"))
+        }
+      } catch {
+        if (!controller.signal.aborted) report([])
+      }
+    }, 300)
+    return () => {
+      clearTimeout(timer)
+      controller.abort()
+    }
+  }, [query, report])
+
+  return {
+    lookupCustomer: {
+      onCustomChange(event, id) {
+        if (id === "customer") setQuery(String(event.target.value).trim())
+      }
+    }
+  }
+}
+```
+
+Use a stable callback such as a React state setter for `report`. Field debounce delays revalidation and dependent option loads. It inherits the form setting, defaults to 500 ms and accepts zero. Change handlers run immediately, so the example delays the lookup separately. Native [search suggestions](https://github.com/panahi-projects/react-forminate/issues/68) and [JSON event-to-API actions](https://github.com/panahi-projects/react-forminate/issues/69) are upstream requests.
+
+In **Conditions**, combine checks with **Match all** or **Match any**, add nested groups and use **Negate** to invert a check or group. Use Preview to test visibility, required state, disabled fields and submit availability.
+
 ## Editor reference
 
 | Prop | Behavior |
