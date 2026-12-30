@@ -8,6 +8,7 @@ import { Button, IconButton, Input, Section, Select, Switch, Textarea } from './
 import { useI18n } from './i18n.js'
 import { Attributes, EventSettings, type FieldActions } from './FieldBehavior.js'
 
+import { VisualStyle } from './VisualStyle.js'
 import { Appearance, type Target } from './Appearance.js'
 
 type Edit = (schema: Schema, id?: string | null, group?: string) => void
@@ -296,6 +297,13 @@ export function Inspector({ schema, selected, tools, edit, move, copy, erase, co
         {pick('buttonType', 'Action', ['submit', 'reset', 'button'])}
         {pick('variant', 'Variant', ['primary', 'secondary', 'tertiary', 'link'])}
         {pick('size', 'Size', ['medium', 'small', 'large'])}
+        {text('icon', 'Button icon', '✦')}
+        {prop(field, 'icon') && <>
+          {pick('iconPosition', 'Icon position', ['left', 'right'])}
+          {num('iconSize', 'Icon size (px)')}
+          {text('iconColor', 'Icon color', '#ffffff')}
+          {text('iconBackgroundColor', 'Icon background', 'transparent')}
+        </>}
         {toggle('loading', 'Loading')}
       </>}
       {type === 'container' && <>
@@ -420,6 +428,7 @@ function FormSettings({ schema, edit, code }: { schema: Schema; edit: Edit; code
     <Section title="Submit button" open>
       <TextBox label="Button text" value={submit?.text ?? t('Submit')} change={text => set({ submit: { ...submit, text } })} />
       <TextBox label="Loading text" value={submit?.loadingText} change={loadingText => set({ submit: { ...submit, loadingText } })} />
+      <VisualStyle open={false} styles={submit?.styles} change={styles => set({ submit: { ...submit, styles } })} />
       <Toggle label="Visible" value={submit?.visible !== false} change={visible => set({ submit: { ...submit, visible } })} />
       <Toggle label="Disabled" value={submit?.disabled} change={disabled => set({ submit: { ...submit, disabled } })} />
       <ConditionBox label="Disable if" ids={placements(schema).map(p => p.field.fieldId)} value={submit?.disabled} change={disabled => set({ submit: { ...submit, disabled } })} />

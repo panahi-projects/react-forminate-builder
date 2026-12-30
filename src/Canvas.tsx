@@ -4,21 +4,31 @@ import { useI18n } from './i18n.js'
 import { clamp, columnsOf, grid, isParent, labelOf, nestedColumns, nestedFields, resizeGrid, resizeWidth, sideDrop, type Destination, type Field, type Placement, type Schema } from './schema.js'
 import type { Tool } from './catalog.js'
 import { Button, DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger, IconButton } from './ui.js'
+import { canvasStyle, markStyle } from './VisualStyle.js'
 import { Heading } from './FormRenderer.js'
 
 function MockField({ field }: { field: Field }) {
   const { t } = useI18n()
   const { type, label, description, required, _defaultValue: value } = field
+  const control = canvasStyle({ ...field.styles, ...field.style })
+  const { text: labelStyle, mark } = markStyle(field.labelStyles)
   const options = 'options' in field && Array.isArray(field.options) ? field.options : []
   const placeholder = 'placeholder' in field ? String(field.placeholder ?? '') : ''
   const select = type === 'select' || type === 'multiSelect'
   const single = type === 'checkbox' && options.length === 0
   if (type === 'content' && 'content' in field) return <span className="fb-content" data-as={String(field.as)}>{String(field.content ?? '')}</span>
   if (type === 'spacer') return <span className="fb-spacer" style={{ height: 'height' in field ? field.height : 24 }}>{t('Spacer')}</span>
-  if (type === 'button') return <span className="fb-button fb-primary fb-md" data-kind={'variant' in field ? field.variant : 'primary'}>{labelOf(field)}</span>
+  if (type === 'button') {
+    const icon = 'icon' in field && typeof field.icon === 'string' && !field.loading &&
+      <span aria-hidden="true" style={{ fontSize: field.iconSize, color: field.iconColor, backgroundColor: field.iconBackgroundColor }}>{field.icon}</span>
+    const right = 'iconPosition' in field && field.iconPosition === 'right'
+    return <span className="fb-button fb-primary fb-md" style={control} data-kind={'variant' in field ? field.variant : 'primary'}>
+      {!right && icon}{labelOf(field)}{right && icon}
+    </span>
+  }
   const text = value != null && value !== '' ? type === 'password' ? '••••••' : String(value) : placeholder
-  return <span className="fb-mock" data-disabled={field.disabled === true}>
-    {label && <span className="fb-label">{String(label)}{!!required && <span className="fb-required"> *</span>}</span>}
+  return <span className="fb-mock" style={canvasStyle(field.containerStyles)} data-disabled={field.disabled === true}>
+    {label && <span className="fb-label" style={canvasStyle(labelStyle)}>{String(label)}{!!required && <span className="fb-required" style={canvasStyle(mark)}>*</span>}</span>}
     {type === 'checkbox' || type === 'radio' ?
       <span className="fb-choices" data-layout={'layout' in field ? field.layout : 'inline'}>
         {(single ? [String(description || t('Yes'))] : options).map((o, i) => <span key={i}>
@@ -26,13 +36,13 @@ function MockField({ field }: { field: Field }) {
         </span>)}
       </span> :
       type === 'gridview' ? <span className="fb-dummy"><Table2 />{t('Grid view')}</span> :
-      type === 'file' ? <span className="fb-dummy"><Upload />{t('Choose file')}</span> :
+      type === 'file' ? <span className="fb-dummy" style={control}><Upload />{t('Choose file')}</span> :
       <span className={'fb-dummy' + (type === 'textarea' ? ' fb-long' : '')} data-filled={!!value}
-        style={type === 'textarea' && 'rows' in field ? { minHeight: Math.max(2, Number(field.rows || 4)) * 20 + 18 } : undefined}>
+        style={{ ...control, ...(type === 'textarea' && 'rows' in field ? { minHeight: Math.max(2, Number(field.rows || 4)) * 20 + 18 } : {}) }}>
         <bdi>{text || (select ? t('Select an option') : type === 'date' ? t('mm/dd/yyyy') : '')}</bdi>
         {select && <ChevronDown size={17} />}{type === 'date' && <CalendarDays size={16} />}
       </span>}
-    {description && !single && <span className="fb-help">{String(description)}</span>}
+    {description && !single && <span className="fb-help" style={canvasStyle(field.descriptionStyles)}>{String(description)}</span>}
   </span>
 }
 
@@ -276,6 +286,6 @@ export function Canvas({ schema, art, selected, select, drag, drop, dragging, to
       </DropdownMenuContent>
     </DropdownMenu>
     {schema.options?.submit?.visible !== false &&
-      <Button className="fb-send" onClick={() => select(null)}>{schema.options?.submit?.text || t('Submit')}</Button>}
+      <Button className="fb-send" style={canvasStyle(schema.options?.submit?.styles)} onClick={() => select(null)}>{schema.options?.submit?.text || t('Submit')}</Button>}
   </div>
 }

@@ -70,6 +70,7 @@
 .fb-style-value [type=color] + input { padding-left: 35px; padding-right: 3px; font-size: 12px }
 .fb-renderer [data-field]:has(> [style*="position: absolute"]),.fb-renderer label[style*="--fb-mark-"] { position: relative }
 .fb-renderer label[style*="--fb-mark-"] > span[aria-hidden=true] {
+  background-color: var(--fb-mark-background-color,transparent); border-radius: var(--fb-mark-border-radius,0);
   color: var(--fb-mark-color,var(--rf-error)); font-size: var(--fb-mark-font-size,inherit);
   font-weight: var(--fb-mark-font-weight,inherit); position: var(--fb-mark-position,static);
   padding: var(--fb-mark-padding,0 0 0 2px); margin: var(--fb-mark-margin,0);

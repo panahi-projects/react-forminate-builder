@@ -5,6 +5,7 @@ import { Input, Select } from './ui.js'
 import { inlineStyle } from './styleLibrary.js'
 
 const visual = {
+  backgroundColor: 'Background', borderColor: 'Border color', borderRadius: 'Corner radius',
   color: 'Color', fontSize: 'Font size', fontWeight: 'Font weight', textAlign: 'Alignment',
   padding: 'Padding', margin: 'Margin', position: 'Position',
   top: 'Top', right: 'Right', bottom: 'Bottom', left: 'Left',
@@ -38,7 +39,7 @@ function ValueInput({ property, value, change }: { property: Key; value: string;
   const { t } = useI18n()
   const [draft, setDraft] = useState(value)
   useEffect(() => setDraft(value), [value])
-  const color = property === 'color'
+  const color = property === 'color' || property.endsWith('Color')
   const name = cssKey(property)
   function save() {
     const trimmed = draft.trim()
@@ -57,7 +58,7 @@ function ValueInput({ property, value, change }: { property: Key; value: string;
   return <div className="fb-control">
     <span>{t(visual[property])}</span>
     <div className="fb-style-value" dir="ltr">
-      {color && <input type="color" aria-label={t('Pick color')} value={/^#[a-f\d]{6}$/i.test(value) ? value : '#000000'}
+      {color && <input type="color" aria-label={t('Pick color') + ' · ' + t(visual[property])} value={/^#[a-f\d]{6}$/i.test(value) ? value : '#000000'}
         onChange={e => change(e.target.value)} />}
       <Input dir="ltr" aria-label={t(visual[property])} value={draft} placeholder={color ? t('Default') : 'px'}
         onChange={e => setDraft(e.target.value)} onBlur={save}
@@ -69,8 +70,14 @@ function ValueInput({ property, value, change }: { property: Key; value: string;
   </div>
 }
 
-export function VisualStyle({ styles = {}, change, disabled, mark }: {
-  styles?: CSSProperties; change: (next: CSSProperties) => void; disabled: boolean; mark: boolean
+export function canvasStyle(styles?: CSSProperties) {
+  if (!styles) return
+  return Object.fromEntries(Object.entries(styles).filter(([key, value]) =>
+    Object.hasOwn(visual, key) && (key !== 'position' || ['static','relative','absolute'].includes(String(value)))))
+}
+
+export function VisualStyle({ styles = {}, change, disabled, mark, open = true }: {
+  styles?: CSSProperties; change: (next: CSSProperties) => void; disabled?: boolean; mark?: boolean; open?: boolean
 }) {
   const { t } = useI18n()
   function set(key: Key, value: string) {
@@ -92,12 +99,14 @@ export function VisualStyle({ styles = {}, change, disabled, mark }: {
       </Select>
     </label>
   }
-  return <details className="fb-declarations" open>
+  return <details className="fb-declarations" open={open}>
     <summary>{t('Visual styles')}<ChevronDown size={16} /></summary>
     <fieldset disabled={disabled} className="fb-visual">
       {input('color')}{input('fontSize')}
       {select('fontWeight', ['300','400','500','600','700','800'])}
       {!mark && select('textAlign', ['start','center','end','justify'])}
+      {input('backgroundColor')}{input('borderRadius')}
+      {!mark && input('borderColor')}
       {input('padding')}{input('margin')}
       {select('position', ['static','relative','absolute','sticky'])}
       {styles.position && styles.position !== 'static' && <div className="fb-offsets">

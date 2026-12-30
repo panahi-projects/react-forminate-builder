@@ -226,7 +226,8 @@
 .fb-hit > * { pointer-events: none }
 .fb-mock { display: flex; flex-direction: column; width: 100%; gap: 8px; min-width: 0 }
 .fb-label,.fb-renderer .form-content label[for] { font-size: 14px; font-weight: 560; line-height: 1.35; color: var(--fb-ink); overflow-wrap: anywhere }
-.fb-required { color: #e04164 }
+.fb-required { color: var(--fb-danger); padding-inline-start: 2px }
+.fb-mock,.fb-label { position: relative }
 .fb-dummy,.fb-renderer .file-input-container > input[type=file] { color: var(--fb-faint); min-height: 42px; font-size: 14px; padding-inline: 13px; overflow: hidden; white-space: nowrap; text-overflow: ellipsis }
 .fb-dummy[data-filled=true] { color: var(--fb-ink) }
 .fb-dummy svg:last-child:not(:first-child) { margin-inline-start: auto; color: var(--fb-muted) }
