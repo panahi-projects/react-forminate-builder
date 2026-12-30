@@ -1,7 +1,7 @@
 export const editorFa = {
   Background: 'پس‌زمینه', 'Border color': 'رنگ کادر', 'Corner radius': 'گردی گوشه‌ها', 'Button icon': 'نماد دکمه', 'Icon size (px)': 'اندازهٔ نماد (پیکسل)',
   'Icon position': 'جایگاه نماد', 'Icon color': 'رنگ نماد', 'Icon background': 'پس‌زمینهٔ نماد', left: 'چپ', right: 'راست',
-  'Download form package': 'دانلود بستهٔ فرم',
+  'Insert header styles': 'درج استایل‌های سربرگ', 'Download form package': 'دانلود بستهٔ فرم',
   'Visual styles': 'تنظیمات ظاهری', 'Required mark': 'ستارهٔ الزامی', Color: 'رنگ', 'Pick color': 'انتخاب رنگ', 'Font size': 'اندازهٔ قلم', 'Font weight': 'ضخامت قلم',
   Alignment: 'تراز متن', Padding: 'فاصلهٔ داخلی', Margin: 'فاصلهٔ بیرونی', Top: 'بالا', Right: 'راست', Bottom: 'پایین', Left: 'چپ', Default: 'پیش‌فرض',
   start: 'ابتدا', center: 'وسط', end: 'انتها', justify: 'دوطرفه', static: 'عادی', relative: 'نسبی', absolute: 'مطلق', sticky: 'چسبان',

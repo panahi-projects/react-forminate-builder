@@ -18,6 +18,21 @@ function uniqueName(files: StyleFile[], name: string) {
   return candidate
 }
 
+const headerCss = `.fb-heading h2 {
+  color: #1c2030;
+  font-size: 27px;
+}
+
+.fb-heading p {
+  color: #697083;
+}
+
+.fb-heading .fb-art {
+  max-width: 160px;
+  order: 1;
+  filter: hue-rotate(0deg);
+}`
+
 const tabs = ['Files', 'Element', 'Theme'] as const
 export function StyleStudio({ library, change, children, schema, classes, initialField, initialTarget, edit, systems }: {
   schema: Schema; classes: string[]; initialField?: string; initialTarget?: Target; systems?: Record<string, DesignSystem>
@@ -125,6 +140,9 @@ export function StyleStudio({ library, change, children, schema, classes, initia
           }}>{t('Confirm deletion')}</Button>
           <IconButton title={t('Cancel')} onClick={() => setConfirm(false)}><X /></IconButton>
         </div>}
+        {!current.css.trim() && <Button size="sm" variant="outline" onClick={() => patch({ css: headerCss })}>
+          <CodeXml />{t('Insert header styles')}
+        </Button>}
         <CssInput key={scope + index + current.name} label={t('CSS editor')} value={current.css} change={css => patch({ css })} />
         {analysis.error ? <p role="alert" dir="ltr">{analysis.error}</p> :
           <p>{t('{count} CSS classes', { count: analysis.classes.length })}</p>}
