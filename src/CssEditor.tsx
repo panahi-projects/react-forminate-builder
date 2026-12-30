@@ -2,23 +2,23 @@ import { useEffect, useRef } from 'react'
 import { basicSetup } from 'codemirror'
 import { EditorView } from '@codemirror/view'
 import { EditorState } from '@codemirror/state'
-import { css } from '@codemirror/lang-css'
+import { css, cssLanguage } from '@codemirror/lang-css'
 
-export default function CssEditor({ label, value, change }: {
-  label: string; value: string; change: (text: string) => void
+export default function CssEditor({ label, value, change, inline }: {
+  inline?: boolean; label: string; value: string; change: (text: string) => void
 }) {
   const parent = useRef<HTMLDivElement>(null)
   const editor = useRef<EditorView | null>(null)
   const update = useRef(change)
   const initial = useRef(value)
-  useEffect(() => { update.current = change }, [change])
+  useEffect(() => { update.current = change; initial.current = value }, [change, value])
   useEffect(() => {
     const view = new EditorView({
       parent: parent.current!,
       state: EditorState.create({
         doc: initial.current,
         extensions: [
-          basicSetup, css(), EditorView.lineWrapping,
+          basicSetup, inline ? cssLanguage.configure({ top: 'Styles' }) : css(), EditorView.lineWrapping,
           EditorView.contentAttributes.of({ 'aria-label': label, spellcheck: 'false' }),
           EditorView.updateListener.of(event => {
             if (event.docChanged) update.current(event.state.doc.toString())
@@ -28,7 +28,7 @@ export default function CssEditor({ label, value, change }: {
     })
     editor.current = view
     return () => { editor.current = null; view.destroy() }
-  }, [label])
+  }, [label, inline])
   useEffect(() => {
     const view = editor.current
     if (view && view.state.doc.toString() !== value) {

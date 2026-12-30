@@ -1,13 +1,10 @@
-import { lazy, Suspense, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { CodeXml, Eye, FileCode2, FilePlus2, Plus, Trash2, Upload, X } from 'lucide-react'
 import { Button, IconButton, Input, Switch } from './ui.js'
 import { useI18n } from './i18n.js'
 import { analyzeSheet, type StyleFile, type StyleLibrary } from './styleLibrary.js'
 
-const Editor = lazy(() => import('./CssEditor.js'))
-export function CssInput(props: { label: string; value: string; change: (text: string) => void }) {
-  return <Suspense fallback={<p>{props.label}…</p>}><Editor {...props} /></Suspense>
-}
+import { CssInput } from './Appearance.js'
 
 type Scope = keyof StyleLibrary
 const scopes: Scope[] = ['project', 'form']
@@ -87,7 +84,7 @@ export function StyleStudio({ library, change, children }: {
       </div>
       {current ? <>
         <div className="fb-file-actions">
-          <Input dir="ltr" aria-label={t('File name')} key={scope + index} defaultValue={current.name}
+          <Input dir="ltr" aria-label={t('File name')} key={scope + index + current.name} defaultValue={current.name}
             onBlur={e => {
               const name = uniqueName(files.filter((_, i) => i !== index), e.target.value)
               e.target.value = name
@@ -103,7 +100,7 @@ export function StyleStudio({ library, change, children }: {
           }}>{t('Confirm deletion')}</Button>
           <IconButton title={t('Cancel')} onClick={() => setConfirm(false)}><X /></IconButton>
         </div>}
-        <CssInput key={scope + index} label={t('CSS editor')} value={current.css} change={css => patch({ css })} />
+        <CssInput key={scope + index + current.name} label={t('CSS editor')} value={current.css} change={css => patch({ css })} />
         {analysis.error ? <p role="alert" dir="ltr">{analysis.error}</p> :
           <p>{t('{count} CSS classes', { count: analysis.classes.length })}</p>}
         {!!analysis.skipped && <p>{t('External resources and unsupported rules are skipped.')}</p>}

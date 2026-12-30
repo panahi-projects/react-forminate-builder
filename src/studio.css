@@ -43,3 +43,14 @@
 @container builder (width <= 370px) {
   .fb-root:not([data-compact]) .fb-top .fb-tabs .fb-button svg { display: none }
 }
+
+.fb-class-tokens { display: flex; flex-wrap: wrap; gap: 5px }
+.fb-class-tokens button,.fb-class-options button { display: flex; align-items: center; gap: 5px; font: 12px/1.5 monospace; text-align: start; border: 0; background: transparent; color: var(--fb-ink); cursor: pointer; overflow-wrap: anywhere; padding: 5px 8px; max-width: 100% }
+.fb-class-tokens button,.fb-class-options button:hover,.fb-class-options button[aria-selected=true] { border-radius: var(--fb-r); background: var(--fb-lilac); color: var(--fb-accent) }
+.fb-class-options { max-height: 155px; overflow: auto; padding: 4px; border: 1px solid var(--fb-line); border-radius: var(--fb-r); overscroll-behavior: contain }
+.fb-class-options button { width: 100% }
+.fb-declarations summary { display: flex; justify-content: space-between; align-items: center; cursor: pointer; font-size: 13px; font-weight: 600 }
+.fb-declarations[open] summary svg { transform: rotate(180deg) }
+.fb-declarations > * + * { margin-top: 10px }
+.fb-declarations p { font-size: 12px; color: var(--fb-muted) }
+.fb-studio-edit .fb-declarations .fb-css-editor { height: 28vh }

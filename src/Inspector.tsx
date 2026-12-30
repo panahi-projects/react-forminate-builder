@@ -8,6 +8,8 @@ import { Button, IconButton, Input, Section, Select, Switch, Textarea } from './
 import { useI18n } from './i18n.js'
 import { Attributes, EventSettings, type FieldActions } from './FieldBehavior.js'
 
+import { Appearance } from './Appearance.js'
+
 type Edit = (schema: Schema, id?: string | null, group?: string) => void
 type Apply = (patch: Patch) => void
 const str = (v: unknown) => typeof v === 'string' || typeof v === 'number' ? String(v) : ''
@@ -237,6 +239,7 @@ function ApiOptions({ field, apply }: { field: Field; apply: Apply }) {
 }
 
 interface InspectorProps {
+  classes: string[]
   fieldActions?: FieldActions
   schema: Schema
   selected?: Placement
@@ -248,7 +251,7 @@ interface InspectorProps {
   code: () => void
 }
 
-export function Inspector({ schema, selected, tools, edit, move, copy, erase, code, fieldActions }: InspectorProps) {
+export function Inspector({ schema, selected, tools, edit, move, copy, erase, code, fieldActions, classes }: InspectorProps) {
   const { t, number } = useI18n()
   if (!selected) return <FormSettings schema={schema} edit={edit} code={code} />
   const { field, columns, parent, index, count } = selected
@@ -311,6 +314,10 @@ export function Inspector({ schema, selected, tools, edit, move, copy, erase, co
       {toggle('multiple', 'Multiple files')}{toggle('preview', 'Show preview')}
       {pick('storageFormat', 'Storage format', ['file', 'fileList', 'base64', 'blobUrl', 'arrayBuffer', 'remoteUrl', 'metadata'])}
     </Section>}
+    <Section title="Appearance">
+      <Appearance key={id} field={field} classes={classes} apply={apply} />
+      {toggle('disableDefaultStyling', 'Disable default styling')}
+    </Section>
     <Section title="Layout" open>
       {(!parent && schema.options?.layout?.layoutType !== 'grid') ? <p>{t('Choose Grid under Form to resize fields.')}</p> : <>
         <div className="fb-line">{t('Column span')} <span dir="ltr" className="fb-muted">{number(sizing.width)} / {number(sizing.columns)}</span></div>
@@ -349,8 +356,7 @@ export function Inspector({ schema, selected, tools, edit, move, copy, erase, co
           change={s => apply({ _defaultValue: type === 'number' ? numeric(s) : type === 'multiSelect' || type === 'checkbox' ? s.split(',') : s })} />}
       {inputs.includes(type) && toggle('autoFocus', 'Autofocus')}
       {dataField && <Delay value={field.debounce} inherited={schema.options?.debounce} change={debounce => apply({ debounce })} />}
-      {text('ariaLabel', 'Accessible label')}{text('className', 'CSS class')}
-      {text('containerClassName', 'Wrapper class')}{toggle('disableDefaultStyling', 'Disable default styling')}
+      {text('ariaLabel', 'Accessible label')}
       <Button variant="outline" onClick={code}><CodeXml /> {t('Edit JSON')}</Button>
     </Section>
     <div className="fb-actions">

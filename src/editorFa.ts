@@ -1,4 +1,8 @@
 export const editorFa = {
+  Appearance: 'ظاهر', 'Style target': 'بخش مورد نظر', 'Help text': 'متن راهنما', Wrapper: 'کادر فیلد', 'Validation error': 'خطای اعتبارسنجی', Legend: 'عنوان گروه', Items: 'آیتم‌ها',
+  'CSS classes': 'کلاس‌های CSS', 'Find or type a class…': 'جستجو یا تایپ کلاس…', 'Inline CSS': 'استایل مستقیم', 'CSS declarations': 'ویژگی‌های CSS',
+  'Enter declarations, for example color: navy;': 'ویژگی‌ها را وارد کنید، برای نمونه color: navy;', 'Invalid CSS': 'CSS نامعتبر', 'Apply CSS': 'اعمال CSS',
+  'Use declarations without selectors or !important.': 'فقط ویژگی‌ها را بدون سلکتور و ‎!important وارد کنید.', 'External resources are disabled.': 'منابع خارجی غیرفعال هستند.',
   Styles: 'استایل‌ها', 'Style sheets': 'فایل‌های CSS', 'CSS editor': 'ویرایشگر CSS', 'Edit CSS': 'ویرایش CSS',
   Project: 'پروژه', 'This form': 'این فرم', 'New file': 'فایل جدید', 'Import CSS': 'ورود CSS',
   'CSS files': 'فایل‌های CSS', 'File name': 'نام فایل', 'Enable stylesheet': 'فعال کردن استایل',

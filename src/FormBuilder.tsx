@@ -16,7 +16,7 @@ import { catalog, makeField, toolFor, type CustomTool } from './catalog.js'
 import { FormRenderer, type FormRendererProps } from './FormRenderer.js'
 import { Inspector } from './Inspector.js'
 import { StyleStudio } from './StyleStudio.js'
-import { emptyLibrary, type StyleLibrary, type StyleFile } from './styleLibrary.js'
+import { compileSheets, emptyLibrary, type StyleLibrary, type StyleFile } from './styleLibrary.js'
 import { columnsOf, createForm, duplicate, insert, isParent, offlineSchema, placements, readSchema,
   uniqueId, type Destination, type Field, type Schema } from './schema.js'
 import { Button, DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger, IconButton, Input, MenuHost, Textarea } from './ui.js'
@@ -131,6 +131,7 @@ function Editor({ compact, gallery, onLocaleChange, value, defaultValue, onChang
   const [local, setLocal] = useState(new Map<string, StyleFile[]>())
   const library = useMemo(() => styleSheets ?? { project, form: local.get(schema.formId) ?? emptyLibrary.form },
     [styleSheets, project, local, schema.formId])
+  const classes = useMemo(() => compileSheets(library).classes, [library])
   function changeLibrary(next: StyleLibrary) {
     if (!styleSheets) {
       setProject(next.project)
@@ -464,7 +465,7 @@ function Editor({ compact, gallery, onLocaleChange, value, defaultValue, onChang
           <Button variant="ghost" aria-pressed={formTab || !selected} onClick={() => setFormTab(true)}><Settings2 />{t('Form')}</Button>
         </div>
         <div className="fb-inspect" key={formTab ? 'form' : 'field-' + id}>
-          <Inspector schema={schema} selected={formTab ? undefined : selected} tools={tools} edit={edit} move={move} fieldActions={fieldActions}
+          <Inspector classes={classes} schema={schema} selected={formTab ? undefined : selected} tools={tools} edit={edit} move={move} fieldActions={fieldActions}
             copy={copy} erase={erase} code={() => switchMode('Code')} />
         </div>
       </aside>}
